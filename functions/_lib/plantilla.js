@@ -13,7 +13,7 @@ import { etiquetasJornadas } from "./datos.js";
    la promesa para que no aparezca, sin tocar la animación. Va en el <head> porque "pagereveal" ocurre antes
    de que se ejecuten los scripts del final de la página. Misma línea en index.html. */
 const SCRIPT_TRANSICION = 'function f(e){var t=e&&e.viewTransition;if(t)["ready","finished","updateCallbackDone"].forEach(function(k){t[k]&&t[k].catch&&t[k].catch(function(){})})}addEventListener("pagereveal",f);addEventListener("pageswap",f);';
-const SITIO = "RedDeportivaTV";
+const SITIO = "La Red Deportiva TV";
 const IMAGEN_POR_DEFECTO = "/assets/img/fotos/futbol-duelo-1600.jpg";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const TIPOS = { partido: "Partido", jornada: "Jornada", campeonato: "Campeonato", evento: "Evento", pendiente: "Cobertura" };
@@ -65,7 +65,14 @@ function esPrueba(ctx, item) {
 const ICONO_FAVICON =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e30613'/%3E%3Ctext x='32' y='45' font-family='Arial Black,Arial' font-weight='900' font-size='34' fill='%23fff' text-anchor='middle'%3ETV%3C/text%3E%3C/svg%3E";
 
-function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, extraJs = [] }) {
+/* Datos estructurados (schema.org) para buscadores. "<" se escapa para que
+   ningún texto del contenido pueda cerrar la etiqueta <script>. */
+function bloqueJsonLd(datos) {
+  if (!datos) return "";
+  return '<script type="application/ld+json">' + JSON.stringify(datos).replace(/</g, "\\u003c") + "</script>";
+}
+
+function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [] }) {
   const url = new URL(ctx.request.url);
   const origen = url.origin;
   const canon = canonica || origen + url.pathname;
@@ -96,6 +103,7 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <meta name="twitter:title" content="${esc(titulo || SITIO)}">
   <meta name="twitter:description" content="${esc(desc)}">
   <meta name="twitter:image" content="${esc(img)}">
+  ${noindex ? "" : bloqueJsonLd(jsonLd)}
 
   <link rel="icon" href="${ICONO_FAVICON}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -486,7 +494,7 @@ export function paginaCatalogo(ctx, { f, cat, resultado, arch, origenUrl }) {
 
   return documento({
     ctx, titulo: f.q ? "Buscar: " + f.q : "Coberturas",
-    descripcion: "Buscá fotos y videos de partidos de futsal y fútbol por equipo, campeonato, categoría, jornada o fecha.",
+    descripcion: "Fotos y videos de partidos de futsal y fútbol de Ciudad del Este y Alto Paraná: buscá por equipo, campeonato, categoría, jornada o fecha.",
     tipo: "website", cuerpo, noindex: hayBusqueda || esPrueba(ctx), estado: 200,
     canonica: new URL(ctx.request.url).origin + "/coberturas"
   });
@@ -590,7 +598,7 @@ export function paginaCampeonato(ctx, d) {
       ${recientes.items.length ? `<div class="tarjetas">${recientes.items.map((t) => tarjeta(t)).join("")}</div>` : `<p class="pub__vacio">Todavía no hay coberturas publicadas.</p>`}
       ${recientes.total > recientes.items.length ? `<p class="ver-mas"><a class="btn btn--ghost" href="${esc(filtro)}">Ver las ${esc(recientes.total)} coberturas</a></p>` : ""}
     </section>`;
-  return documento({ ctx, titulo, descripcion: "Fotos y videos de " + titulo + " en RedDeportivaTV.", tipo: "website", cuerpo, noindex: esPrueba(ctx), estado: 200 });
+  return documento({ ctx, titulo, descripcion: "Fotos y videos de " + titulo + " en La Red Deportiva TV, Ciudad del Este.", tipo: "website", cuerpo, noindex: esPrueba(ctx), estado: 200 });
 }
 
 /* ---------- Noticias ---------- */
@@ -624,7 +632,23 @@ ${parrafos(n.contenido)}
     </section>` : ""}`;
   return documento({
     ctx, titulo: n.titulo, descripcion: n.descripcion || n.contenido, imagen: n.portada,
-    imagenAlt: n.portada_alt, tipo: "article", cuerpo, noindex: esPrueba(ctx, n), estado: 200, extraJs: ["/js/cobertura.js"]
+    imagenAlt: n.portada_alt, tipo: "article", cuerpo, noindex: esPrueba(ctx, n), estado: 200, extraJs: ["/js/cobertura.js"],
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: recortar(n.titulo, 110),
+      description: recortar(n.descripcion || n.contenido, 200) || undefined,
+      image: n.portada ? [n.portada] : undefined,
+      datePublished: n.publicado_en || undefined,
+      dateModified: n.actualizado_en || n.publicado_en || undefined,
+      inLanguage: "es-PY",
+      mainEntityOfPage: new URL(ctx.request.url).origin + "/noticias/" + n.slug,
+      author: { "@type": "Organization", name: SITIO, url: new URL(ctx.request.url).origin + "/" },
+      publisher: {
+        "@type": "NewsMediaOrganization", name: SITIO,
+        logo: { "@type": "ImageObject", url: new URL(ctx.request.url).origin + "/assets/img/logo/logo-reddeportivatv.jpg" }
+      }
+    }
   });
 }
 
@@ -773,7 +797,7 @@ export function paginaNoticias(ctx, { items, total, pagina, origenUrl }) {
     </section>`;
   return documento({
     ctx, titulo: "Noticias",
-    descripcion: "Noticias de futsal y fútbol de salón: resultados, crónicas y novedades de los torneos que cubre RedDeportivaTV.",
+    descripcion: "Noticias de futsal y fútbol de salón: resultados, crónicas y novedades de los torneos de Ciudad del Este y Alto Paraná que cubre La Red Deportiva TV.",
     tipo: "website", cuerpo, noindex: esPrueba(ctx), estado: 200,
     canonica: new URL(ctx.request.url).origin + "/noticias"
   });

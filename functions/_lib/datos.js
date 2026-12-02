@@ -379,7 +379,9 @@ async function noticiaDesdeSupabase(cfg, slug) {
     campeonato: n.campeonato ? n.campeonato.nombre : "",
     categoria: n.categoria ? n.categoria.nombre : "",
     partido: p ? p.equipo_local + (p.goles_local != null && p.goles_visitante != null ? " " + p.goles_local + "-" + p.goles_visitante + " " : " vs ") + p.equipo_visitante : "",
-    fecha: (p && p.fecha) || fechaParaguay(n.publicado_en)
+    fecha: (p && p.fecha) || fechaParaguay(n.publicado_en),
+    publicado_en: n.publicado_en || null,
+    actualizado_en: n.actualizado_en || null
   };
 }
 
