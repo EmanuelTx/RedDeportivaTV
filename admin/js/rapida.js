@@ -22,7 +22,9 @@
    ========================================================= */
 import * as F from "../../js/admin/fotos-publicacion.js";
 import { app, recargarCatalogos, opcCategorias, nombreCampeonato, nombreCategoria, etiquetaPartido } from "./estado.js";
-import { h, vaciar, aviso, campo, boton, slugify, errorAmigable, confirmar } from "./ui.js";
+import { h, vaciar, aviso, campo, boton, slugify, errorAmigable, confirmar, encabezado, paso } from "./ui.js";
+// Mismos pasos numerados que el resto del panel (la clase rap-paso se conserva para el bloqueo).
+const pasoRap = (...a) => { const s = paso(...a); s.classList.add("rap-paso"); return s; };
 import { prepararFoto } from "./imagenes.js";
 
 const CLAVE_PENDIENTE = "rdtv-rapida-pendiente";
@@ -244,11 +246,9 @@ async function pantalla(main, { continuar, pendiente }) {
   const estado = h("section", { class: "rap-estado", hidden: true, "aria-live": "polite" });
 
   const form = h("form", { class: "form rap" },
-    h("section", { class: "rap-paso" },
-      h("h2", {}, "1. ¿De qué campeonato son?"), chips, zonaOtro),
-    h("section", { class: "rap-paso" },
-      h("h2", {}, "2. Fotos"), entrada, elegir, cuenta, grilla),
-    h("section", { class: "rap-paso" },
+    pasoRap(1, "¿De qué campeonato son?", null, chips, zonaOtro),
+    pasoRap(2, "Elegí las fotos", "Podés elegir varias juntas desde la galería.", entrada, elegir, cuenta, grilla),
+    pasoRap(3, "Revisá el título y publicá", null,
       campo("Título", titulo, "Se arma solo. Podés cambiarlo."),
       h("details", { class: "rap-mas" },
         h("summary", {}, "Más datos (opcional): fecha, categoría, jornada, partido"),
@@ -497,8 +497,11 @@ async function pantalla(main, { continuar, pendiente }) {
     })) : null;
 
   vaciar(main,
-    h("a", { class: "volver", href: "#/inicio" }, "← Inicio"),
-    h("div", { class: "cabecera" }, h("h1", { text: continuar ? "Continuar: " + continuar.titulo : "Publicar fotos" })),
+    encabezado({
+      titulo: continuar ? "Continuar: " + continuar.titulo : "Publicar fotos",
+      volver: { href: "#/inicio", texto: "Volver al inicio" },
+      guia: continuar ? null : "Tres pasos: elegí el campeonato, elegí las fotos y tocá «Publicar»."
+    }),
     continuar ? h("p", { class: "nota" }, "Ya hay " + subidas.size + " foto(s) subidas en esta cobertura. Elegí de nuevo las que faltaban: las repetidas no se suben dos veces.") : null,
     avisoPendiente,
     form);

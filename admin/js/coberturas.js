@@ -10,7 +10,8 @@
 import * as F from "../../js/admin/fotos-publicacion.js";
 import { app, recargarCatalogos, opcCampeonatos, opcCategorias, nombreCampeonato, nombreCategoria, nombreJornada,
   partidoPorId, jornadaPorId, etiquetaPartido, etiquetasJornadas, nombreJornadaClaro } from "./estado.js";
-import { h, vaciar, aviso, confirmar, dialogo, campo, opciones, boton, conBoton, slugify, fechaCorta, fechaHora, errorAmigable } from "./ui.js";
+import { h, vaciar, aviso, confirmar, dialogo, campo, opciones, boton, conBoton, slugify, fechaCorta, fechaHora, errorAmigable,
+  encabezado, paso, opcional, zonaPeligro, barraAcciones, otrasAcciones } from "./ui.js";
 import { prepararFoto } from "./imagenes.js";
 import { abrirVistaPrevia } from "./vista-previa.js";
 import { abrirCompartir } from "./compartir.js";
@@ -82,7 +83,7 @@ export async function medidorEspacio() {
 /* =================== LISTA =================== */
 
 async function lista(main) {
-  const q = h("input", { type: "search", placeholder: "Buscar por equipo, campeonato, fecha… (ej. Área 4 Fecha 2)", "aria-label": "Buscar coberturas" });
+  const q = h("input", { type: "search", placeholder: "Buscar: equipo, campeonato o fecha (ej. Área 4 Fecha 2)", "aria-label": "Buscar coberturas" });
   const fCamp = opciones(h("select", { "aria-label": "Campeonato" }), opcCampeonatos(), { vacio: "Todos los campeonatos" });
   const fCat = h("select", { "aria-label": "Categoría", disabled: true });
   const fJor = h("select", { "aria-label": "Jornada", disabled: true });
@@ -170,16 +171,19 @@ async function lista(main) {
   const pendientes = await app.sb.from("albumes").select("id", { count: "exact", head: true }).eq("tipo", "pendiente");
 
   vaciar(main,
-    h("div", { class: "cabecera" },
-      h("h1", { text: "Coberturas" }),
-      h("a", { class: "btn btn--primary", href: "#/coberturas/nueva" }, "+ Nueva cobertura")),
+    encabezado({
+      titulo: "Mis coberturas",
+      guia: "Buscá una cobertura y tocá «Editar» para corregirla o agregarle fotos. Para publicar fotos nuevas, lo más rápido es «Publicar fotos».",
+      accion: [h("a", { class: "btn btn--primary", href: "#/publicar" }, "Publicar fotos"),
+        h("a", { class: "btn btn--sec", href: "#/coberturas/nueva" }, "+ Cobertura con todos los datos")]
+    }),
     await medidorEspacio(),
     pendientes.count ? h("p", { class: "alerta alerta--suave" },
       "Hay " + pendientes.count + " cobertura(s) pendientes de clasificar (contenido anterior). ",
       boton("Ver pendientes", () => { fTipo.value = "pendiente"; cargar(true); }, "btn--sec btn--mini")) : null,
     h("div", { class: "buscador-panel" }, q),
     h("div", { class: "filtros" }, fCamp, fCat, fJor, fTipo, fAnio,
-      boton("Limpiar", () => { q.value = ""; fCamp.value = ""; fTipo.value = ""; fAnio.value = ""; opciones(fCat, [], { vacio: "Todas las categorías" }); fCat.disabled = true; opciones(fJor, [], { vacio: "Todas las jornadas" }); fJor.disabled = true; cargar(true); }, "btn--sec")),
+      boton("Quitar filtros", () => { q.value = ""; fCamp.value = ""; fTipo.value = ""; fAnio.value = ""; opciones(fCat, [], { vacio: "Todas las categorías" }); fCat.disabled = true; opciones(fJor, [], { vacio: "Todas las jornadas" }); fJor.disabled = true; cargar(true); }, "btn--sec")),
     cuenta,
     h("div", { class: "tabla-envoltura" },
       h("table", { class: "tabla" },
@@ -499,12 +503,12 @@ async function editor(main, id) {
   }
 
   async function accionBorrar(ev) {
-    if (!(await confirmar("¿Borrar la cobertura «" + reg.titulo + "» con todas sus fotos" + (fotos.some((f) => f.original_path) ? " y originales" : "") + "? No se puede deshacer.", { aceptar: "Borrar definitivamente", peligro: true }))) return;
+    if (!(await confirmar("Vas a eliminar «" + reg.titulo + "» con todas sus fotos" + (fotos.some((f) => f.original_path) ? " y originales" : "") + ". No se puede deshacer.", { titulo: "¿Eliminar cobertura?", aceptar: "Sí, eliminar", peligro: true }))) return;
     await conBoton(ev.target, async () => {
-      await F.borrarPublicacion(app.sb, "albumes", reg.id, { alProgresar: progreso("Borrando") });
-      aviso("Cobertura borrada.");
+      await F.borrarPublicacion(app.sb, "albumes", reg.id, { alProgresar: progreso("Eliminando") });
+      aviso("Cobertura eliminada.");
       location.hash = "#/coberturas";
-    }, "Borrando…");
+    }, "Eliminando…");
   }
 
   async function datosVistaPrevia() {
@@ -531,15 +535,18 @@ async function editor(main, id) {
   /* ---- Pantalla ---- */
   const form = h("form", { class: "form form--ancho", onsubmit: (ev) => ev.preventDefault() });
   form.append(
-    campo("Tipo de cobertura", tipo),
-    h("div", { class: "form__fila" }, filaCamp, filaCat, filaJor),
-    filaPartido,
-    campo("Título *", titulo),
-    campo("Dirección en la web", slug, slugFijo
-      ? "Fija desde la primera publicación: así no se rompen los enlaces compartidos."
-      : location.origin + "/coberturas/…"),
-    campo("Descripción", descripcion),
-    filaFecha);
+    paso(1, "¿Qué se cubrió?", "Un partido, una jornada completa, un campeonato o un evento.",
+      campo("Tipo de cobertura", tipo),
+      h("div", { class: "form__fila" }, filaCamp, filaCat, filaJor),
+      filaPartido),
+    paso(2, "Título y fecha", null,
+      campo("Título *", titulo, "Así aparece en la web."),
+      filaFecha,
+      opcional("Más opciones (no hace falta tocarlas)",
+        campo("Descripción corta", descripcion),
+        campo("Dirección en la web", slug, slugFijo
+          ? "Fija desde la primera publicación: así no se rompen los enlaces compartidos."
+          : "Se completa sola con el título."))));
 
   // Enlace a la cobertura del día (el video resumen general se carga allí)
   const avisoDia = h("p", { class: "nota" });
@@ -548,10 +555,8 @@ async function editor(main, id) {
     if (d.data) avisoDia.append("Este partido forma parte de la cobertura del día. ", h("a", { href: "#/dias/" + d.data.id }, "Abrir la cobertura del día"), " (video resumen general y avance de las fotos).");
   }
 
-  const bloqueEstado = h("section", { class: "bloque" },
-    h("h2", { text: "Publicación" }),
-    h("label", { class: "campo campo--check" }, visible, h("span", { text: "Visible en la web" })),
-    h("p", { class: "nota" }, "Se muestra cuando las fotos o el video están «Disponibles». Cada uno puede completarse por separado."),
+  const bloqueEstado = paso(4, "Mostrar en la web", "Se ve en la web cuando está marcada y las fotos (o el video) están «Disponibles».",
+    h("label", { class: "campo campo--check" }, visible, h("span", { text: "Mostrar esta cobertura en la web" })),
     h("div", { class: "form__fila" },
       campo("📷 Fotos", estFotos, "Pendientes → En preparación → Disponibles. «No tendrá fotos»: la web no las anuncia."),
       campo("▶ Video propio de este partido", estVideo, "Solo si se hizo un video aparte de este partido. El resumen general del día se carga en «Coberturas del día».")),
@@ -565,34 +570,39 @@ async function editor(main, id) {
 
   const pendiente = ["publicando", "despublicando"].includes(reg.estado);
   const publica = reg.visible && (reg.estado === "publicada" || reg.estado_video === "disponible");
-  const barra = h("div", { class: "barra-acciones" },
-    boton("Guardar", accionGuardar, "btn--primary"),
+  const barra = barraAcciones(boton(reg.id ? "Guardar cambios" : "Crear cobertura", accionGuardar, "btn--primary"));
+  const otras = otrasAcciones(
     boton("Vista previa", (ev) => conBoton(ev.target, async () => abrirVistaPrevia(await datosVistaPrevia()))),
     publica ? boton("Compartir", () => abrirCompartir(app.sb, "coberturas", Object.assign({}, reg, { portada_path: reg.estado === "publicada" ? reg.portada_path : null }))) : null,
-    publica ? h("a", { class: "btn btn--sec", href: "/coberturas/" + reg.slug, target: "_blank", rel: "noopener" }, "Ver en la web ↗") : null,
-    reg.id ? boton("Borrar", accionBorrar, "btn--peligro btn--derecha") : null);
+    publica ? h("a", { class: "btn btn--sec", href: "/coberturas/" + reg.slug, target: "_blank", rel: "noopener" }, "Ver en la web ↗") : null);
 
   vaciar(main,
-    h("a", { class: "volver", href: "#/coberturas" }, "← Coberturas"),
-    h("div", { class: "cabecera" },
-      h("h1", { text: reg.id ? reg.titulo : "Nueva cobertura" }),
-      reg.id ? h("span", { class: "estado " + (publica ? "estado--publicada" : "") }, publica ? "Se ve en la web" : "No se ve en la web") : null),
+    encabezado({
+      titulo: reg.id ? reg.titulo : "Nueva cobertura",
+      volver: { href: "#/coberturas", texto: "Volver a mis coberturas" },
+      estado: reg.id ? h("span", { class: "estado " + (publica ? "estado--publicada" : "") }, publica ? "Se ve en la web" : "No se ve en la web") : null,
+      guia: reg.id
+        ? "Corregí lo que haga falta y tocá «Guardar cambios». Para agregar fotos, bajá al paso 3."
+        : "Completá los pasos 1 y 2 y tocá «Crear cobertura». Después vas a poder subir las fotos."
+    }),
     reg.tipo === "pendiente" ? h("div", { class: "alerta alerta--suave" },
       "Contenido anterior sin clasificar. Elegí su tipo (partido, jornada, campeonato o evento) y completá la fecha real. Mientras tanto se conserva tal como estaba.") : null,
     pendiente ? h("div", { class: "alerta", role: "alert" },
       h("strong", { text: "Un movimiento de fotos quedó a medias." }), " Probablemente se cortó internet. Las fotos no se muestran mientras tanto. ",
       boton("Completar ahora", accionCompletar, "btn--primary")) : null,
-    barra, lineaProgreso, fechas,
-    h("section", { class: "bloque" }, form),
+    barra, otras, lineaProgreso,
+    form,
+    reg.id ? seccionFotos() : paso(3, "Fotos", "Primero tocá «Crear cobertura»; después vas a poder subir las fotos acá."),
     bloqueEstado,
-    reg.id ? seccionFotos() : h("section", { class: "bloque" }, h("h2", { text: "Fotos" }), h("p", { class: "nota" }, "Guardá la cobertura para empezar a subir fotos.")));
+    fechas,
+    reg.id ? zonaPeligro("¿La cargaste por error? Podés eliminar esta cobertura con todas sus fotos. No se puede deshacer.", boton("Eliminar cobertura", accionBorrar, "btn--peligro")) : null);
   aplicarTipo();
   pintarVideo(false);
   if (!reg.id) tipo.focus();
 
   /* =================== FOTOS =================== */
   function seccionFotos() {
-    const contenedor = h("section", { class: "bloque" }, h("h2", { text: "Fotos (" + fotos.length + ")" }));
+    const contenedor = paso(3, "Fotos (" + fotos.length + ")", "Tocá el recuadro para agregar fotos. Con «Portada» elegís la foto que se ve primero.");
     const entrada = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true, class: "oculto", id: "subirFotos" });
     const conservar = h("input", { type: "checkbox", checked: true });
     const zona = h("label", { class: "zona-subida", for: "subirFotos" },
@@ -640,7 +650,7 @@ async function editor(main, id) {
       if (errores.length) aviso("Algunas fotos no se subieron. Mirá el detalle debajo del recuadro.", "error");
       entrada.value = "";
       if (estFotos.value === "pendiente" || estFotos.value === "no_aplica") estFotos.value = "preparacion";
-      contenedor.querySelector("h2").textContent = "Fotos (" + fotos.length + ")";
+      contenedor.querySelector(".paso__titulo span:last-child").textContent = "Paso 3: Fotos (" + fotos.length + ")";
       await pintar();
     }
 
@@ -673,7 +683,7 @@ async function editor(main, id) {
       await pintar();
     }
     async function quitar(foto) {
-      if (!(await confirmar("¿Borrar esta foto" + (foto.original_path ? " y su original" : "") + "?", { aceptar: "Borrar", peligro: true }))) return;
+      if (!(await confirmar("La foto" + (foto.original_path ? " y su original se borran" : " se borra") + " de la cobertura.", { titulo: "¿Eliminar esta foto?", aceptar: "Sí, eliminar", peligro: true }))) return;
       if (reg.portada_path === foto.path) {
         const otra = fotos.find((f) => f.id !== foto.id);
         const { data, error } = await app.sb.from("albumes").update({ portada_path: otra ? otra.path : null, portada_alt: otra ? otra.alt : null }).eq("id", reg.id).select("*").single();
@@ -683,7 +693,7 @@ async function editor(main, id) {
       }
       await F.borrarFoto(app.sb, foto);
       fotos = fotos.filter((f) => f.id !== foto.id);
-      aviso("Foto borrada.");
+      aviso("Foto eliminada.");
       await pintar();
     }
     async function bajarOriginal(foto) {
@@ -710,7 +720,7 @@ async function editor(main, id) {
               boton("▶", (ev) => conBoton(ev.target, () => mover(i, 1)), "btn--mini", { "aria-label": "Mover después", disabled: i === fotos.length - 1 }),
               esPortada ? null : boton("Portada", (ev) => conBoton(ev.target, () => hacerPortada(f)), "btn--mini"),
               f.original_path ? boton("Original ↓", (ev) => conBoton(ev.target, () => bajarOriginal(f)), "btn--mini") : null,
-              boton("Borrar", (ev) => conBoton(ev.target, () => quitar(f)), "btn--mini btn--peligro"))));
+              boton("Eliminar", (ev) => conBoton(ev.target, () => quitar(f)), "btn--mini btn--peligro"))));
       }) : h("p", { class: "nota" }, "Todavía no hay fotos."));
     }
     pintar().catch((e) => aviso(errorAmigable(e), "error"));

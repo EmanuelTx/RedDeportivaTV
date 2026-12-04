@@ -8,7 +8,7 @@
    ========================================================= */
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { app } from "./estado.js";
-import { h, vaciar, aviso, campo, boton, conBoton, errorAmigable, seguirAreaVisible, fechaCorta } from "./ui.js";
+import { h, vaciar, aviso, campo, boton, conBoton, errorAmigable, seguirAreaVisible, fechaCorta, encabezado } from "./ui.js";
 import * as publicaciones from "./publicaciones.js";
 import * as catalogos from "./catalogos.js";
 import * as transmisiones from "./transmisiones.js";
@@ -99,14 +99,18 @@ async function navegar() {
   const { seccion, params } = rutaActual();
   document.querySelectorAll(".menu a").forEach((a) => a.classList.toggle("activo", a.dataset.seccion === seccion));
   document.body.classList.remove("menu-abierto");
-  const main = $("principal");
-  vaciar(main, h("p", { class: "cargando" }, "Cargando…"));
+  // Cada navegación dibuja en su propia zona: si una pantalla anterior termina
+  // de cargar tarde (internet lento, toques rápidos), no tapa la actual.
+  const principal = $("principal");
+  const zona = h("div", { class: "seccion" }, h("p", { class: "cargando" }, "Cargando…"));
+  vaciar(principal, zona);
+  window.scrollTo(0, 0);
   try {
-    await SECCIONES[seccion](main, params);
-    main.focus({ preventScroll: true });
+    await SECCIONES[seccion](zona, params);
+    if (zona.isConnected) principal.focus({ preventScroll: true });
   } catch (e) {
     console.error(e);
-    vaciar(main, h("p", { class: "error" }, errorAmigable(e)), boton("Reintentar", navegar));
+    if (zona.isConnected) vaciar(zona, h("p", { class: "error" }, errorAmigable(e)), boton("Reintentar", navegar, "btn--primary"));
   }
 }
 
@@ -117,18 +121,21 @@ async function vistaInicio(main) {
   let pendiente = null;
   try { pendiente = JSON.parse(localStorage.getItem("rdtv-rapida-pendiente") || "null"); } catch (_) { /* nada */ }
   const recientes = h("ul", { class: "recientes" }, h("li", { class: "nota" }, "Cargando…"));
+  const nombre = String(app.nombre || "").split(" ")[0];
   vaciar(main,
-    h("div", { class: "cabecera" }, h("h1", { text: "Hola, ¿qué querés hacer?" })),
+    encabezado({ titulo: nombre ? "Hola, " + nombre : "Hola", guia: "¿Qué querés hacer hoy? Tocá una opción." }),
     pendiente ? h("div", { class: "alerta alerta--suave" },
       h("span", {}, "Tenés una cobertura sin terminar: «" + pendiente.titulo + "»."),
       h("a", { class: "btn btn--primary", href: "#/publicar/continuar" }, "Continuar")) : null,
-    h("nav", { class: "accesos", "aria-label": "Accesos rápidos" },
+    h("nav", { class: "accesos", "aria-label": "Lo más usado" },
       acceso("#/publicar", "Publicar fotos", "Elegí el campeonato y las fotos. Listo.", "acceso--principal"),
-      acceso("#/noticias/nuevo", "Publicar una noticia", "Título, texto y una foto."),
-      acceso("#/coberturas", "Mis coberturas", "Ver, corregir o agregar fotos."),
-      acceso("#/noticias", "Mis noticias", "Editar o despublicar.")),
-    h("section", { class: "bloque" }, h("h2", { text: "Últimas coberturas" }), recientes),
-    h("p", { class: "nota" }, "Las demás opciones (campeonatos, categorías, jornadas, partidos, en vivo) están en el menú."));
+      acceso("#/noticias/nuevo", "Escribir una noticia", "Título, texto y una foto."),
+      acceso("#/envivo", "Transmitir en vivo", "Pegá el enlace de YouTube.")),
+    h("nav", { class: "accesos accesos--secundarios", "aria-label": "Revisar y corregir" },
+      acceso("#/coberturas", "Mis coberturas", "Corregir o agregar fotos."),
+      acceso("#/noticias", "Mis noticias", "Corregir o despublicar."),
+      acceso("#/dias", "Coberturas del día", "Video resumen del día.")),
+    h("section", { class: "bloque" }, h("h2", { text: "Lo último que se cargó" }), recientes));
   const { data, error } = await app.sb.from("albumes").select("id, titulo, fecha, estado, visible, fotos(count)").order("creado_en", { ascending: false }).limit(5);
   if (error) { vaciar(recientes, h("li", { class: "error" }, errorAmigable(error))); return; }
   vaciar(recientes, data.length ? data.map((a) => h("li", {},
@@ -159,11 +166,11 @@ function vistaCuenta(main) {
     }, "Cambiando…");
   });
   vaciar(main,
-    h("div", { class: "cabecera" }, h("h1", { text: "Mi cuenta" })),
+    encabezado({ titulo: "Mi cuenta", guia: "Cambiá tu contraseña o cerrá la sesión en otros dispositivos." }),
     h("section", { class: "bloque" },
       h("p", {}, h("strong", { text: app.nombre }), h("br"), app.usuario.email),
       form),
-    h("section", { class: "bloque" },
+    h("section", { class: "zona-peligro" },
       h("h2", { text: "Seguridad" }),
       h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados."),
       boton("Cerrar sesión en todos los dispositivos", (ev) => conBoton(ev.target, async () => {

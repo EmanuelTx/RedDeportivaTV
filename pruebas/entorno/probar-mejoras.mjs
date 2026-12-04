@@ -64,7 +64,7 @@ async function formularios() {
         const dentro = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.top >= -1 && b.left >= -1 && b.bottom <= vh + 1 && b.right <= vw + 1; };
         const tocable = (el) => { const b = el.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2; const e = document.elementFromPoint(x, y); return e === el || el.contains(e); };
         const botones = [...d.querySelectorAll(".acciones--pie .btn, .acciones--pie button")];
-        const campos = [...d.querySelectorAll(".dlg__cuerpo input:not([type=hidden]):not([hidden]), .dlg__cuerpo select, .dlg__cuerpo textarea")].filter((x) => x.offsetParent);
+        const campos = [...d.querySelectorAll(".dlg__cuerpo input:not([type=hidden]):not([hidden]), .dlg__cuerpo select, .dlg__cuerpo textarea")].filter((x) => x.offsetParent && !x.closest("details:not([open])"));
         const ultimo = campos[campos.length - 1];
         return {
           pie: botones.length,
@@ -195,7 +195,56 @@ async function portada() {
   }
 }
 
-const tareas = { formularios, rapida, capturas, portada };
+/* Todas las secciones del panel: misma estructura, botones grandes y nada tapado. */
+async function panel() {
+  for (const t of [TAMANOS[1], TAMANOS[2], TAMANOS[0], TAMANOS[7]]) {
+    const s = await sesion(t.movil);
+    const p = s.pagina;
+    const errores = [];
+    p.on("pageerror", (e) => errores.push(e.message));
+    await p.setViewportSize({ width: t.width, height: t.height });
+    await p.goto(BASE + "/admin/#/coberturas");
+    await p.waitForSelector("#principal .tabla a.enlace-fuerte", { timeout: 20000 }).catch(() => {});
+    const idCob = await p.evaluate(() => (document.querySelector('#principal a[href^="#/coberturas/"]:not([href$="nueva"])') || {}).getAttribute?.("href"));
+    await p.goto(BASE + "/admin/#/noticias");
+    await p.waitForSelector("#principal .tabla a.enlace-fuerte", { timeout: 20000 }).catch(() => {});
+    const idNot = await p.evaluate(() => (document.querySelector('#principal a[href^="#/noticias/"]:not([href$="nuevo"])') || {}).getAttribute?.("href"));
+    const rutas = ["inicio", "publicar", "coberturas", "noticias", "noticias/nuevo", "envivo", "dias", "campeonatos", "categorias", "jornadas", "partidos", "cuenta"];
+    if (idCob) rutas.push(idCob.slice(2));
+    if (idNot) rutas.push(idNot.slice(2));
+    for (const r of rutas) {
+      await p.goto(BASE + "/admin/#/" + r);
+      await p.waitForSelector("#principal .encabezado h1", { timeout: 20000 }).catch(() => {});
+      await p.waitForLoadState("networkidle").catch(() => {});
+      await p.waitForTimeout(500);
+      const m = await p.evaluate(() => {
+        const vw = innerWidth, vh = innerHeight;
+        const main = document.getElementById("principal");
+        const visibles = [...main.querySelectorAll(".btn, button")].filter((b) => b.offsetParent && !b.closest("details:not([open])") && !b.closest(".rap-mini") && !b.closest(".titulo-sugerido"));
+        const chicos = visibles.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim().slice(0, 20));
+        const barra = main.querySelector(".barra-acciones");
+        let barraOk = true, barraN = 0;
+        if (barra && getComputedStyle(barra).position === "fixed") {
+          const bs = [...barra.querySelectorAll(".btn")];
+          barraN = bs.length;
+          barraOk = bs.every((b) => { const x = b.getBoundingClientRect(); const e = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return x.bottom <= vh + 1 && x.right <= vw + 1 && x.left >= -1 && (e === b || b.contains(e)); });
+        }
+        return {
+          h1: !!main.querySelector(".encabezado h1"), guia: !!main.querySelector(".encabezado .guia"),
+          ancho: document.documentElement.scrollWidth - vw, chicos, barraOk, barraN
+        };
+      });
+      const guiaOpcional = /^(coberturas|noticias)\/[0-9a-f-]{36}$/.test(r) || r === "publicar";
+      ok(m.h1 && (m.guia || guiaOpcional) && m.ancho <= 0 && !m.chicos.length && m.barraOk,
+        `${t.n} ${r}: encabezado=${m.h1} guía=${m.guia} desborde=${m.ancho} botones chicos=[${m.chicos.join(", ")}] barra fija=${m.barraN ? (m.barraOk ? m.barraN + " visibles" : "TAPADA") : "—"}`);
+      if (t.n === "iPhone13-barras" || t.n === "pc") await p.screenshot({ path: path.join(CAPTURAS, `r2-${r.replace(/\//g, "_").slice(0, 40)}-${t.n}.png`), fullPage: true });
+    }
+    ok(!errores.length, `${t.n}: sin errores de JavaScript ${errores.slice(0, 3).join(" | ")}`);
+    await s.cerrar();
+  }
+}
+
+const tareas = { formularios, rapida, capturas, portada, panel };
 await tareas[modo]();
 console.log(fallas ? `\n${fallas} problema(s).` : "\nTodo bien.");
 console.log("Capturas en", CAPTURAS);

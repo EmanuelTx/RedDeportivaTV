@@ -8,7 +8,8 @@
 import { app, recargarCatalogos, opcCampeonatos, opcCategorias, nombreCampeonato, nombreCategoria,
   nombreJornada, etiquetaPartido, jornadaPorId, campeonatoPorId, categoriaPorId, slugJornada,
   etiquetasJornadas, nombreJornadaClaro } from "./estado.js";
-import { h, vaciar, aviso, dialogo, confirmar, campo, opciones, boton, conBoton, slugify, fechaCorta, errorAmigable } from "./ui.js";
+import { h, vaciar, aviso, dialogo, confirmar, campo, opciones, boton, conBoton, slugify, fechaCorta, errorAmigable,
+  encabezado, opcional, zonaPeligro, vacio } from "./ui.js";
 
 const SLUG_AYUDA = "Se completa sola. Es parte de la dirección en la web: solo minúsculas, números y guiones.";
 const NUEVA = "__nueva__";
@@ -16,13 +17,14 @@ const NUEVA = "__nueva__";
 const DEF = {
   campeonatos: {
     titulo: "Campeonatos", singular: "campeonato", nuevo: "Nuevo campeonato", este: "este campeonato",
+    guia: "Los torneos que cubren. Casi nunca hace falta crearlos acá: «Publicar fotos» crea el campeonato nuevo solo.",
     campos: [
-      { n: "nombre", l: "Nombre", t: "text", req: true, max: 120, ph: "Área 4" },
-      { n: "slug", l: "Dirección en la web", t: "slug", de: "nombre", ayuda: SLUG_AYUDA },
-      { n: "temporada", l: "Temporada", t: "text", max: 20, ph: "2026" },
-      { n: "descripcion", l: "Descripción", t: "textarea", max: 500 },
-      { n: "orden", l: "Orden en listas", t: "number", def: 0, min: -999, max: 999 },
-      { n: "visible", l: "Visible en la web", t: "checkbox", def: true }
+      { n: "nombre", l: "Nombre del campeonato", t: "text", req: true, max: 120, ph: "Ej.: Área 4, Copa de Verano" },
+      { n: "temporada", l: "Año o temporada", t: "text", max: 20, ph: "Ej.: 2026", ayuda: "Opcional." },
+      { n: "slug", l: "Dirección en la web", t: "slug", de: "nombre", ayuda: SLUG_AYUDA, avanzado: true },
+      { n: "descripcion", l: "Descripción", t: "textarea", max: 500, ph: "Un texto corto sobre el torneo.", avanzado: true },
+      { n: "orden", l: "Orden en las listas", t: "number", def: 0, min: -999, max: 999, ayuda: "Más bajo = aparece antes.", avanzado: true },
+      { n: "visible", l: "Mostrar en la web", t: "checkbox", def: true, avanzado: true }
     ],
     columnas: [
       ["Nombre", (r) => r.nombre],
@@ -34,36 +36,38 @@ const DEF = {
   },
   categorias: {
     titulo: "Categorías", singular: "categoría", nuevo: "Nueva categoría", este: "esta categoría",
+    guia: "Cada campeonato tiene sus categorías (Libre, Senior, C-2005…). También se pueden crear desde «Publicar fotos».",
     filtroCampeonato: true,
     campos: [
-      { n: "campeonato_id", l: "Campeonato", t: "select", req: true, opciones: opcCampeonatos },
-      { n: "nombre", l: "Nombre", t: "text", req: true, max: 80, ph: "Libre, Senior, C-2005…" },
-      { n: "slug", l: "Dirección en la web", t: "slug", de: "nombre", ayuda: SLUG_AYUDA },
-      { n: "orden", l: "Orden en listas", t: "number", def: 0, min: -999, max: 999 },
-      { n: "visible", l: "Visible en la web", t: "checkbox", def: true }
+      { n: "campeonato_id", l: "¿De qué campeonato?", t: "select", req: true, opciones: opcCampeonatos },
+      { n: "nombre", l: "Nombre de la categoría", t: "text", req: true, max: 80, ph: "Ej.: Libre, Senior, C-2005" },
+      { n: "slug", l: "Dirección en la web", t: "slug", de: "nombre", ayuda: SLUG_AYUDA, avanzado: true },
+      { n: "orden", l: "Orden en las listas", t: "number", def: 0, min: -999, max: 999, ayuda: "Más bajo = aparece antes.", avanzado: true },
+      { n: "visible", l: "Mostrar en la web", t: "checkbox", def: true, avanzado: true }
     ],
     columnas: [
-      ["Campeonato", (r) => nombreCampeonato(r.campeonato_id)],
       ["Categoría", (r) => r.nombre],
+      ["Campeonato", (r) => nombreCampeonato(r.campeonato_id)],
       ["Visible", (r) => (r.visible ? "Sí" : "No")]
     ]
   },
   jornadas: {
     titulo: "Jornadas", singular: "jornada", nuevo: "Nueva jornada", este: "esta jornada",
+    guia: "Las fechas del torneo (Fecha 1, Fecha 2, Semifinal…). Son opcionales: en «Publicar fotos» alcanza con escribir «Fecha 5».",
     filtroCampeonato: true,
     campos: [
-      { n: "campeonato_id", l: "Campeonato", t: "select", req: true, opciones: opcCampeonatos },
-      { n: "categoria_id", l: "Categoría (si corresponde)", t: "select", opciones: () => [] },
-      { n: "nombre", l: "Nombre", t: "text", req: true, max: 60, ph: "Fecha 2" },
-      { n: "slug", l: "Dirección en la web", t: "slug-jornada", ayuda: "Se arma con campeonato, categoría y nombre. Cambiarla rompe los enlaces ya compartidos." },
-      { n: "fecha", l: "Fecha (opcional)", t: "date" },
-      { n: "orden", l: "Orden", t: "number", def: 0, min: -999, max: 999 },
-      { n: "visible", l: "Visible en la web", t: "checkbox", def: true }
+      { n: "campeonato_id", l: "¿De qué campeonato?", t: "select", req: true, opciones: opcCampeonatos },
+      { n: "nombre", l: "Nombre de la jornada", t: "text", req: true, max: 60, ph: "Ej.: Fecha 2, Semifinal" },
+      { n: "fecha", l: "Día en que se juega", t: "date", ayuda: "Opcional." },
+      { n: "categoria_id", l: "Categoría (solo si la jornada es de una categoría)", t: "select", opciones: () => [], avanzado: true },
+      { n: "slug", l: "Dirección en la web", t: "slug-jornada", ayuda: "Se arma sola. Cambiarla rompe los enlaces ya compartidos.", avanzado: true },
+      { n: "orden", l: "Orden", t: "number", def: 0, min: -999, max: 999, avanzado: true },
+      { n: "visible", l: "Mostrar en la web", t: "checkbox", def: true, avanzado: true }
     ],
     columnas: [
+      ["Jornada", (r) => r.nombre],
       ["Campeonato", (r) => nombreCampeonato(r.campeonato_id)],
       ["Categoría", (r) => nombreCategoria(r.categoria_id) || "—"],
-      ["Jornada", (r) => r.nombre],
       ["Fecha", (r) => fechaCorta(r.fecha)],
       ["Partidos", (r) => String(app.cat.partidos.filter((p) => p.jornada_id === r.id).length)]
     ],
@@ -71,25 +75,26 @@ const DEF = {
   },
   partidos: {
     titulo: "Partidos", singular: "partido", nuevo: "Nuevo partido", este: "este partido",
+    guia: "Cargá un partido solo si querés su propia página con resultado. Para publicar fotos no hace falta.",
     filtroCampeonato: true, filtroJornada: true,
     campos: [
-      { n: "campeonato_id", l: "Campeonato", t: "select", req: true, opciones: opcCampeonatos },
-      { n: "categoria_id", l: "Categoría (si corresponde)", t: "select", opciones: () => [] },
-      { n: "jornada_id", l: "Jornada (si corresponde)", t: "select", opciones: () => [] },
-      { n: "equipo_local", l: "Equipo local", t: "text", req: true, max: 80 },
-      { n: "equipo_visitante", l: "Equipo visitante", t: "text", req: true, max: 80 },
+      { n: "campeonato_id", l: "¿De qué campeonato?", t: "select", req: true, opciones: opcCampeonatos },
+      { n: "equipo_local", l: "Equipo local", t: "text", req: true, max: 80, ph: "Ej.: San Isidro" },
+      { n: "equipo_visitante", l: "Equipo visitante", t: "text", req: true, max: 80, ph: "Ej.: Libre Sport" },
       { n: "fecha", l: "Día del partido", t: "date" },
-      { n: "hora", l: "Hora", t: "time" },
-      { n: "lugar", l: "Cancha / lugar", t: "text", max: 120 },
-      { n: "fase", l: "Instancia (opcional)", t: "text", max: 60, ph: "Final, Semifinal, Cuartos…" },
-      { n: "orden", l: "Orden en la jornada", t: "number", def: 0, min: -999, max: 999 },
-      { n: "goles_local", l: "Goles local", t: "number", min: 0, max: 99 },
-      { n: "goles_visitante", l: "Goles visitante", t: "number", min: 0, max: 99 },
-      { n: "visible", l: "Visible en la web", t: "checkbox", def: true }
+      { n: "categoria_id", l: "Categoría", t: "select", opciones: () => [] },
+      { n: "jornada_id", l: "Jornada", t: "select", opciones: () => [] },
+      { n: "goles_local", l: "Goles del local", t: "number", min: 0, max: 99, avanzado: true },
+      { n: "goles_visitante", l: "Goles del visitante", t: "number", min: 0, max: 99, avanzado: true },
+      { n: "hora", l: "Hora", t: "time", avanzado: true },
+      { n: "lugar", l: "Cancha o lugar", t: "text", max: 120, ph: "Ej.: Polideportivo municipal", avanzado: true },
+      { n: "fase", l: "Instancia", t: "text", max: 60, ph: "Ej.: Final, Semifinal, Cuartos", avanzado: true },
+      { n: "orden", l: "Orden dentro de la jornada", t: "number", def: 0, min: -999, max: 999, avanzado: true },
+      { n: "visible", l: "Mostrar en la web", t: "checkbox", def: true, avanzado: true }
     ],
     columnas: [
-      ["Día", (r) => fechaCorta(r.fecha)],
       ["Partido", (r) => etiquetaPartido(Object.assign({}, r, { fecha: null }))],
+      ["Día", (r) => fechaCorta(r.fecha)],
       ["Campeonato", (r) => [nombreCampeonato(r.campeonato_id), nombreCategoria(r.categoria_id)].filter(Boolean).join(" · ")],
       ["Jornada", (r) => nombreJornada(r.jornada_id) || "—"],
       ["Instancia", (r) => r.fase || ""]
@@ -126,13 +131,16 @@ function abrirFormulario(tipo, registro, alGuardar, inicial = {}) {
   const def = DEF[tipo];
   const form = h("form", { class: "form" });
   const ctl = {};
+  const avanzados = [];
   for (const c of def.campos) {
     const valor = registro ? registro[c.n] : inicial[c.n] != null ? inicial[c.n] : null;
     ctl[c.n] = control(c, valor);
-    form.appendChild(c.t === "checkbox"
+    const fila = c.t === "checkbox"
       ? h("label", { class: "campo campo--check" }, ctl[c.n], h("span", { text: c.l }))
-      : campo(c.l + (c.req ? " *" : ""), ctl[c.n], c.ayuda));
+      : campo(c.l + (c.req ? " *" : ""), ctl[c.n], c.ayuda);
+    if (c.avanzado) avanzados.push(fila); else form.appendChild(fila);
   }
+  if (avanzados.length) form.appendChild(opcional("Más opciones (no hace falta tocarlas)", avanzados));
 
   /* --- Dependencias: campeonato → categoría → jornada --- */
   const nuevaJornada = h("input", { type: "text", maxlength: 60, placeholder: "Nombre de la jornada nueva, ej. Fecha 3" });
@@ -195,22 +203,21 @@ function abrirFormulario(tipo, registro, alGuardar, inicial = {}) {
     ctl.nombre.addEventListener("input", actualizarSlugJornada);
   }
 
-  const guardar = h("button", { class: "btn btn--primary", type: "submit" }, "Guardar");
-  const acciones = h("div", { class: "acciones" });
+  const guardar = h("button", { class: "btn btn--primary", type: "submit" }, registro ? "Guardar cambios" : "Crear " + def.singular);
   if (registro) {
-    acciones.appendChild(boton("Borrar", async (ev) => {
-      if (!(await confirmar("¿Borrar " + def.este + "? No se puede deshacer.", { aceptar: "Borrar", peligro: true }))) return;
-      await conBoton(ev.target, async () => {
-        const { error } = await app.sb.from(tipo).delete().eq("id", registro.id);
-        if (error) throw error;
-        aviso("Borrado.");
-        dlg.close();
-        await alGuardar();
-      });
-    }, "btn--peligro"));
+    form.appendChild(zonaPeligro("¿Lo cargaste por error? Podés eliminar " + def.este + ". No se puede deshacer.",
+      boton("Eliminar " + def.singular, async (ev) => {
+        if (!(await confirmar("Vas a eliminar " + def.este + ". No se puede deshacer.", { titulo: "¿Eliminar " + def.singular + "?", aceptar: "Sí, eliminar", peligro: true }))) return;
+        await conBoton(ev.target, async () => {
+          const { error } = await app.sb.from(tipo).delete().eq("id", registro.id);
+          if (error) throw error;
+          aviso("Eliminado.");
+          dlg.close();
+          await alGuardar();
+        }, "Eliminando…");
+      }, "btn--peligro")));
   }
-  acciones.append(boton("Cancelar", () => dlg.close()), guardar);
-  form.appendChild(acciones);
+  form.appendChild(h("div", { class: "acciones" }, boton("Cancelar", () => dlg.close()), guardar));
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -238,7 +245,7 @@ function abrirFormulario(tipo, registro, alGuardar, inicial = {}) {
         : app.sb.from(tipo).insert(datos);
       const { error } = await consulta.select("id").single();
       if (error) throw error;
-      aviso(registro ? "Cambios guardados." : "Creado.");
+      aviso(registro ? "Cambios guardados." : "Listo: " + def.singular + " creado.");
       dlg.close();
       await alGuardar();
     }, "Guardando…");
@@ -272,7 +279,7 @@ export async function vista(main, tipo, params = []) {
   const campInicial = params[0] && campeonatoPorId(params[0]) ? params[0] : "";
   const jornadaInicial = params[1] && jornadaPorId(params[1]) ? params[1] : "";
 
-  const buscar = h("input", { type: "search", placeholder: "Buscar…", "aria-label": "Buscar" });
+  const buscar = h("input", { type: "search", placeholder: "Buscar en " + def.titulo.toLowerCase() + "…", "aria-label": "Buscar" });
   const fCamp = def.filtroCampeonato ? opciones(h("select", { "aria-label": "Campeonato" }), opcCampeonatos(), { vacio: "Todos los campeonatos", valor: campInicial }) : null;
   const fJor = def.filtroJornada ? h("select", { "aria-label": "Jornada" }) : null;
   const pintarFiltroJornada = (valor) => {
@@ -328,17 +335,18 @@ export async function vista(main, tipo, params = []) {
       fecha: j ? j.fecha : null
     });
   };
+  const botonNuevo = boton("+ " + def.nuevo, nuevo, "btn--primary", { disabled: !puedeCrear });
   vaciar(main,
-    h("div", { class: "cabecera" },
-      h("h1", { text: def.titulo }),
-      boton("+ " + def.nuevo, nuevo, "btn--primary", { disabled: !puedeCrear })),
-    !puedeCrear ? h("p", { class: "nota" }, "Primero creá al menos un campeonato.") : null,
-    h("div", { class: "filtros" }, buscar, fCamp, fJor),
-    nota,
-    h("div", { class: "tabla-envoltura" },
+    encabezado({ titulo: def.titulo, guia: def.guia, accion: botonNuevo }),
+    !puedeCrear ? vacio("Primero tiene que existir un campeonato. La forma más fácil: publicá fotos y escribí el nombre del campeonato nuevo.",
+      h("a", { class: "btn btn--primary", href: "#/publicar" }, "Ir a Publicar fotos")) : null,
+    !lista.length && puedeCrear ? vacio("Todavía no hay " + def.titulo.toLowerCase() + ". Tocá «+ " + def.nuevo + "» para cargar el primero.") : null,
+    lista.length ? h("div", { class: "filtros" }, buscar, fCamp, fJor) : null,
+    lista.length ? nota : null,
+    lista.length ? h("div", { class: "tabla-envoltura" },
       h("table", { class: "tabla" },
         h("thead", {}, h("tr", {}, def.columnas.map(([t]) => h("th", { text: t })), h("th", {}))),
-        cuerpo)));
+        cuerpo)) : null);
   pintar();
 }
 

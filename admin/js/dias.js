@@ -10,7 +10,7 @@
    ========================================================= */
 import { app, recargarCatalogos, opcCampeonatos, nombreCampeonato, nombreCategoria, nombreJornadaClaro,
   campeonatoPorId, categoriaPorId, jornadaPorId, partidoPorId, etiquetaPartido } from "./estado.js";
-import { h, vaciar, aviso, dialogo, campo, opciones, boton, conBoton, slugify, fechaCorta, errorAmigable } from "./ui.js";
+import { h, vaciar, aviso, dialogo, campo, opciones, boton, conBoton, slugify, fechaCorta, errorAmigable, encabezado, vacio } from "./ui.js";
 import { idYoutube } from "./coberturas.js";
 
 const EST_VIDEO = { pendiente: "Todavía no", edicion: "En edición", disponible: "Disponible", no_aplica: "No habrá video" };
@@ -56,22 +56,20 @@ export async function vista(main, params) {
       h("td", { "data-col": "Fotos" }, partidos.length ? conFotos + " de " + partidos.length + " listas" : "—"),
       h("td", { "data-col": "Video del día" }, h("span", { class: "estado estado--v-" + d.estado_video }, "▶ " + EST_VIDEO[d.estado_video])),
       h("td", { "data-col": "En la web" }, seVe ? h("span", { class: "estado estado--publicada" }, "Se ve") : h("span", { class: "estado" }, "Todavía no")),
-      h("td", { class: "tabla__acciones" }, h("a", { class: "btn btn--sec", href: "#/dias/" + d.id }, "Abrir")));
+      h("td", { class: "tabla__acciones" }, h("a", { class: "btn btn--sec", href: "#/dias/" + d.id }, "Ver el día")));
   });
 
   vaciar(main,
-    h("div", { class: "cabecera" },
-      h("h1", { text: "Coberturas del día" }),
-      boton("+ Cobertura de un día", () => nuevoDia(), "btn--primary")),
-    h("p", { class: "nota" },
-      "Cada campeonato y fecha forma una cobertura del día: en la web se ve como UNA tarjeta con todos sus partidos. " +
-      "Se crea sola cuando guardás la primera cobertura de un partido de ese día. " +
-      "Acá se carga el video resumen general (uno por día) y se ve el avance de las fotos."),
-    h("div", { class: "tabla-envoltura" },
+    encabezado({
+      titulo: "Coberturas del día",
+      guia: "Todos los partidos de un campeonato en un mismo día, juntos. Se arma sola al publicar fotos de un partido. Acá se agrega el video resumen del día.",
+      accion: boton("+ Cobertura de un día", () => nuevoDia(), "btn--primary")
+    }),
+    filas.length ? h("div", { class: "tabla-envoltura" },
       h("table", { class: "tabla" },
         h("thead", {}, h("tr", {}, ["Día", "Partidos", "Fotos", "Video del día", "En la web", ""].map((t) => h("th", { text: t })))),
-        h("tbody", {}, filas.length ? filas : h("tr", {}, h("td", { colspan: 6, class: "vacio" },
-          "Todavía no hay coberturas del día. Se crean solas al guardar la cobertura de un partido, o con «+ Cobertura de un día»."))))));
+        h("tbody", {}, filas)))
+      : vacio("Todavía no hay coberturas del día. Se crean solas cuando publicás fotos de un partido con fecha."));
 }
 
 /* Crear un día a mano (por ejemplo, para empezar a cargar los partidos antes del primer partido) */
@@ -110,7 +108,7 @@ async function detalle(main, id) {
   const { data: dia, error } = await app.sb.from("dias_cobertura").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!dia) {
-    vaciar(main, h("a", { class: "volver", href: "#/dias" }, "← Coberturas del día"), h("p", { class: "vacio" }, "Ese día ya no existe (se borra solo cuando queda sin partidos ni video)."));
+    vaciar(main, encabezado({ titulo: "Día no encontrado", volver: { href: "#/dias", texto: "Volver a coberturas del día" } }), vacio("Ese día ya no existe (se borra solo cuando queda sin partidos ni video)."));
     return;
   }
   const { data: coberturas, error: e2 } = await app.sb.from("albumes")
@@ -201,11 +199,13 @@ async function detalle(main, id) {
   };
 
   vaciar(main,
-    h("a", { class: "volver", href: "#/dias" }, "← Coberturas del día"),
-    h("div", { class: "cabecera" },
-      h("h1", { text: nombre + " · " + fechaLarga(dia.fecha) }),
-      h("span", { class: "estado " + (seVe ? "estado--publicada" : "") }, seVe ? "Se ve en la web" : "Todavía no se ve"),
-      seVe ? h("a", { class: "btn btn--sec", href: "/dias/" + dia.slug, target: "_blank", rel: "noopener" }, "Ver en la web ↗") : null),
+    encabezado({
+      titulo: nombre + " · " + fechaLarga(dia.fecha),
+      volver: { href: "#/dias", texto: "Volver a coberturas del día" },
+      estado: h("span", { class: "estado " + (seVe ? "estado--publicada" : "") }, seVe ? "Se ve en la web" : "Todavía no se ve"),
+      accion: seVe ? h("a", { class: "btn btn--sec", href: "/dias/" + dia.slug, target: "_blank", rel: "noopener" }, "Ver en la web ↗") : null,
+      guia: "Arriba, el video resumen del día. Abajo, cómo van las fotos de cada partido."
+    }),
 
     h("section", { class: "bloque" },
       h("h2", { text: "🎬 Video resumen del día" }),

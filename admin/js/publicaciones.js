@@ -5,7 +5,8 @@
    ========================================================= */
 import * as F from "../../js/admin/fotos-publicacion.js";
 import { app, recargarCatalogos, opcCampeonatos, opcCategorias, opcPartidos, nombreCampeonato, nombreCategoria, partidoPorId, etiquetaPartido } from "./estado.js";
-import { h, vaciar, aviso, confirmar, campo, opciones, boton, conBoton, slugify, fechaCorta, etiquetaEstado, errorAmigable } from "./ui.js";
+import { h, vaciar, aviso, confirmar, campo, opciones, boton, conBoton, slugify, fechaCorta, etiquetaEstado, errorAmigable,
+  encabezado, paso, opcional, zonaPeligro, vacio, barraAcciones, otrasAcciones } from "./ui.js";
 import { prepararFoto } from "./imagenes.js";
 import { abrirVistaPrevia } from "./vista-previa.js";
 import { abrirCompartir } from "./compartir.js";
@@ -59,15 +60,15 @@ async function lista(main, tipo) {
   [fEstado, fCamp, fCat].forEach((s) => s.addEventListener("change", pintar));
   buscar.addEventListener("input", pintar);
 
+  const nueva = h("a", { class: "btn btn--primary", href: "#/" + tipo + "/nuevo" }, "+ " + N.nueva);
   vaciar(main,
-    h("div", { class: "cabecera" },
-      h("h1", { text: N.plural }),
-      h("a", { class: "btn btn--primary", href: "#/" + tipo + "/nuevo" }, "+ " + N.nueva)),
-    h("div", { class: "filtros" }, buscar, fEstado, fCamp, fCat),
-    h("div", { class: "tabla-envoltura" },
+    encabezado({ titulo: N.plural, guia: "Escribí una noticia con título, texto y una foto. Tocá una noticia para corregirla o despublicarla.", accion: nueva }),
+    data.length ? h("div", { class: "filtros" }, buscar, fEstado, fCamp, fCat) : null,
+    data.length ? h("div", { class: "tabla-envoltura" },
       h("table", { class: "tabla" },
         h("thead", {}, h("tr", {}, ["Título", "Estado", "Campeonato", "Fecha", tipo === "albumes" ? "Fotos" : null, ""].filter((t) => t !== null).map((t) => h("th", { text: t })))),
-        cuerpo)));
+        cuerpo))
+      : vacio("Todavía no hay " + N.plural.toLowerCase() + ". Tocá «+ " + N.nueva + "» para escribir la primera."));
   pintar();
 }
 
@@ -102,7 +103,7 @@ async function editor(main, tipo, id) {
   const campeonato = h("select");
   const categoria = h("select");
   const partido = h("select");
-  const portadaAlt = h("input", { type: "text", maxlength: 200, placeholder: "Qué se ve en la foto (para personas ciegas y buscadores)" });
+  const portadaAlt = h("input", { type: "text", maxlength: 200, placeholder: "Ej.: Jugadores de San Isidro festejan el gol" });
 
   titulo.value = reg.titulo || "";
   slug.value = reg.slug || "";
@@ -197,20 +198,22 @@ async function editor(main, tipo, id) {
   }
 
   async function accionPublicar(ev) {
+    if (!titulo.value.trim()) { aviso("Falta el título (paso 1).", "error"); titulo.focus(); return; }
+    if (!esAlbum && !contenido.value.trim()) { aviso("Falta el texto de la noticia (paso 1).", "error"); contenido.focus(); return; }
+    if (esAlbum && !fotos.length) { aviso("Subí al menos una foto antes de publicar.", "error"); return; }
+    if (!(await confirmar("«" + titulo.value.trim() + "» va a quedar visible en la web.", { titulo: "¿Publicar ahora?", aceptar: "Sí, publicar" }))) return;
     await conBoton(ev.target, async () => {
+      const nuevo = !reg.id;
       await guardar();
-      if (!reg.titulo) throw new Error("Falta el título.");
-      if (!esAlbum && !reg.contenido) throw new Error("Escribí el contenido de la noticia antes de publicar.");
-      if (esAlbum && !fotos.length) throw new Error("Subí al menos una foto antes de publicar el álbum.");
-      if (!(await confirmar("¿Publicar «" + reg.titulo + "»? Va a quedar visible en la web.", { aceptar: "Publicar" }))) return;
       await F.publicar(app.sb, tipo, reg.id, { alProgresar: progreso("Publicando: moviendo") });
       aviso("¡Publicad" + (esAlbum ? "o" : "a") + "! Ya se ve en la web.");
-      await recargarEditor();
+      if (nuevo) location.replace("#/" + tipo + "/" + reg.id);
+      else await recargarEditor();
     }, "Publicando…");
   }
 
   async function accionDespublicar(ev) {
-    if (!(await confirmar("¿Despublicar «" + reg.titulo + "»? Deja de verse en la web enseguida. Las fotos pueden seguir en caché hasta 10 minutos.", { aceptar: "Despublicar", peligro: true }))) return;
+    if (!(await confirmar("«" + reg.titulo + "» deja de verse en la web y vuelve a borrador. La foto puede tardar unos minutos en irse.", { titulo: "¿Despublicar?", aceptar: "Sí, despublicar", peligro: true }))) return;
     await conBoton(ev.target, async () => {
       await F.despublicar(app.sb, tipo, reg.id, { alProgresar: progreso("Despublicando: moviendo") });
       aviso("Despublicad" + (esAlbum ? "o" : "a") + ". Volvió a borrador.");
@@ -236,12 +239,12 @@ async function editor(main, tipo, id) {
   }
 
   async function accionBorrar(ev) {
-    if (!(await confirmar("¿Borrar " + N.art + " " + N.singular + " «" + reg.titulo + "»" + (esAlbum ? " con todas sus fotos" : "") + "? No se puede deshacer.", { aceptar: "Borrar definitivamente", peligro: true }))) return;
+    if (!(await confirmar("Vas a eliminar «" + reg.titulo + "»" + (esAlbum ? " con todas sus fotos" : "") + ". No se puede deshacer.", { titulo: "¿Eliminar " + N.singular + "?", aceptar: "Sí, eliminar", peligro: true }))) return;
     await conBoton(ev.target, async () => {
-      await F.borrarPublicacion(app.sb, tipo, reg.id, { alProgresar: progreso("Borrando") });
-      aviso("Borrad" + (esAlbum ? "o" : "a") + ".");
+      await F.borrarPublicacion(app.sb, tipo, reg.id, { alProgresar: progreso("Eliminando") });
+      aviso("Eliminad" + (esAlbum ? "o" : "a") + ".");
       location.hash = "#/" + tipo;
-    }, "Borrando…");
+    }, "Eliminando…");
   }
 
   async function datosVistaPrevia() {
@@ -266,20 +269,20 @@ async function editor(main, tipo, id) {
 
   /* ---- Formulario ---- */
   const form = h("form", { class: "form form--ancho", onsubmit: (ev) => ev.preventDefault() });
-  form.append(
-    campo("Título *", titulo),
-    campo("Dirección en la web", slug, slugBloqueado
-      ? "No se puede cambiar mientras está publicada: rompería los enlaces ya compartidos."
-      : "Se completa sola: " + location.origin + "/" + tipo + "/…"),
-    campo("Resumen", descripcion, "Máximo 300 caracteres."),
-    contenido ? campo("Contenido *", contenido) : null,
+  const masDatos = opcional("Más opciones (no hace falta tocarlas)",
+    campo("Resumen corto", descripcion, "Se ve al compartir en Facebook y WhatsApp. Si lo dejás vacío, se usa el comienzo del texto."),
     h("div", { class: "form__fila" },
       fecha ? campo("Fecha", fecha) : null,
       campo("Campeonato", campeonato),
       campo("Categoría", categoria),
       campo("Partido", partido)),
-    !app.cat.partidos.length ? h("p", { class: "nota" }, "Tip: cargá partidos en «Partidos y fechas» para vincularlos.") : null
-  );
+    campo("Dirección en la web", slug, slugBloqueado
+      ? "No se puede cambiar mientras está publicada: rompería los enlaces ya compartidos."
+      : "Se completa sola con el título."));
+  form.append(
+    paso(1, "Título y texto", null,
+      campo("Título *", titulo, "Corto y claro, como un titular de diario."),
+      contenido ? campo("Texto de la noticia *", contenido, "Dejá una línea en blanco entre párrafos.") : null));
 
   // Portada de noticias (archivo propio)
   let zonaPortada = null;
@@ -294,7 +297,8 @@ async function editor(main, tipo, id) {
         .then((preparada) => {
           archivoPortada = preparada.archivo;
           vistaPortada.src = URL.createObjectURL(archivoPortada);
-          aviso("Portada lista. Se sube al tocar «Guardar».");
+          aviso("Foto lista. Se sube al publicar o guardar.");
+          zonaPortada.querySelector(".zona-subida strong").textContent = "Tocá para cambiar la foto";
         })
         .catch((e) => {
           entrada.value = "";
@@ -302,22 +306,28 @@ async function editor(main, tipo, id) {
         })
         .finally(() => { portadaEnProceso = null; });
     });
-    zonaPortada = h("section", { class: "bloque" },
-      h("h2", { text: "Foto de portada" }),
-      h("div", { class: "portada" }, vistaPortada,
-        h("div", {}, campo("Elegir foto", entrada, "JPG, PNG o WebP. Se reduce y se le quitan los datos de ubicación."), campo("Texto alternativo", portadaAlt))));
+    entrada.className = "oculto";
+    entrada.id = "fotoNoticia";
+    zonaPortada = paso(2, "Foto principal", "Una sola foto. Se achica sola para que cargue rápido.",
+      h("div", { class: "portada-noticia" }, vistaPortada,
+        h("label", { class: "zona-subida", for: "fotoNoticia" },
+          h("strong", { text: reg.portada_path ? "Tocá para cambiar la foto" : "Tocá para elegir la foto" }),
+          h("small", { text: "JPG, PNG o WebP." })),
+        entrada,
+        opcional("Describir la foto (opcional)", campo("¿Qué se ve en la foto?", portadaAlt, "Ayuda a personas ciegas y a Google."))));
   }
 
   /* ---- Barra de acciones ---- */
   const pendiente = ["publicando", "despublicando"].includes(reg.estado);
-  const barra = h("div", { class: "barra-acciones" },
-    boton("Guardar", accionGuardar, "btn--primary"),
+  const esBorrador = reg.estado === "borrador";
+  const barra = barraAcciones(
+    esBorrador ? boton("Guardar borrador", accionGuardar, "btn--sec") : boton("Guardar cambios", accionGuardar, "btn--primary"),
+    esBorrador ? boton("Publicar", accionPublicar, "btn--primary") : null);
+  const otras = otrasAcciones(
     boton("Vista previa", async (ev) => conBoton(ev.target, async () => abrirVistaPrevia(await datosVistaPrevia()))),
-    reg.id && reg.estado === "borrador" ? boton("Publicar", accionPublicar, "btn--publicar") : null,
     reg.estado === "publicada" ? boton("Compartir", () => abrirCompartir(app.sb, tipo, reg)) : null,
     reg.estado === "publicada" ? h("a", { class: "btn btn--sec", href: "/" + tipo + "/" + reg.slug, target: "_blank", rel: "noopener" }, "Ver en la web ↗") : null,
-    reg.estado === "publicada" ? boton("Despublicar", accionDespublicar, "btn--sec") : null,
-    reg.id ? boton("Borrar", accionBorrar, "btn--peligro btn--derecha") : null);
+    reg.estado === "publicada" ? boton("Despublicar", accionDespublicar, "btn--sec") : null);
 
   const alerta = pendiente
     ? h("div", { class: "alerta", role: "alert" },
@@ -328,17 +338,24 @@ async function editor(main, tipo, id) {
     : null;
 
   vaciar(main,
-    h("a", { class: "volver", href: "#/" + tipo }, "← " + N.plural),
-    h("div", { class: "cabecera" },
-      h("h1", { text: reg.id ? reg.titulo : N.nueva }),
-      reg.id ? etiquetaEstado(reg.estado) : null),
+    encabezado({
+      titulo: reg.id ? reg.titulo : N.nueva,
+      volver: { href: "#/" + tipo, texto: "Volver a " + N.plural.toLowerCase() },
+      estado: reg.id ? etiquetaEstado(reg.estado) : null,
+      guia: esBorrador
+        ? "Completá los pasos y tocá «Publicar». Si no terminás, «Guardar borrador» la deja guardada sin mostrarla."
+        : "Está en la web. Si cambiás algo, tocá «Guardar cambios»."
+    }),
     alerta,
     barra,
+    otras,
     estadoLinea,
-    h("section", { class: "bloque" }, form),
+    form,
     zonaPortada,
-    esAlbum ? seccionFotos() : null);
-  titulo.focus();
+    esAlbum ? seccionFotos() : null,
+    h("section", { class: "paso" }, masDatos),
+    reg.id ? zonaPeligro("¿La cargaste por error? Podés eliminar " + N.art + " " + N.singular + ". No se puede deshacer.", boton("Eliminar " + N.singular, accionBorrar, "btn--peligro")) : null);
+  if (!reg.id) titulo.focus();
 
   /* =================== FOTOS DEL ÁLBUM =================== */
   function seccionFotos() {

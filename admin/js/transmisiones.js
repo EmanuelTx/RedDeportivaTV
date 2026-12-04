@@ -4,7 +4,9 @@
    La web muestra solo la que está EN VIVO y no venció.
    ========================================================= */
 import { app, recargarCatalogos, opcPartidos } from "./estado.js";
-import { h, vaciar, aviso, dialogo, confirmar, campo, opciones, boton, conBoton, aLocal, aISO, fechaHora } from "./ui.js";
+import { h, vaciar, aviso, dialogo, confirmar, campo, opciones, boton, conBoton, aLocal, aISO, fechaHora,
+  encabezado, opcional, zonaPeligro, vacio } from "./ui.js";
+import { idYoutube } from "./coberturas.js";
 
 const YOUTUBE_RE = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//;
 
@@ -35,12 +37,14 @@ async function apagar(t) {
 }
 
 function formulario(registro, alGuardar) {
-  const titulo = h("input", { type: "text", required: true, maxlength: 160, placeholder: "Final Sub 17 · Futsal Paranaense" });
-  const url = h("input", { type: "url", required: true, maxlength: 300, placeholder: "https://www.youtube.com/live/…" });
+  const url = h("input", { type: "url", required: true, maxlength: 300, placeholder: "Pegá acá el enlace de YouTube", inputmode: "url", autocomplete: "off" });
+  const titulo = h("input", { type: "text", required: true, maxlength: 160, placeholder: "Ej.: Final Sub 17 · Futsal Paranaense" });
+  const notaTitulo = h("small", { class: "campo__ayuda" }, "Si lo dejás vacío, se usa el título del video de YouTube.");
   const partido = opciones(h("select"), opcPartidos(), { vacio: "— Sin partido —" });
   const termina = h("input", { type: "datetime-local" });
-  const vivo = h("input", { type: "checkbox" });
+  const vivo = h("input", { type: "checkbox", checked: !registro });
   const otras = h("input", { type: "checkbox", checked: true });
+  let tituloManual = Boolean(registro);
   if (registro) {
     titulo.value = registro.titulo;
     url.value = registro.youtube_url;
@@ -48,14 +52,43 @@ function formulario(registro, alGuardar) {
     termina.value = aLocal(registro.termina_en);
     vivo.checked = registro.en_vivo;
   }
-  const guardar = h("button", { class: "btn btn--primary", type: "submit" }, "Guardar");
+  titulo.addEventListener("input", () => { tituloManual = true; });
+  // Al pegar el enlace, se trae el título del video (si YouTube responde).
+  url.addEventListener("change", async () => {
+    const id = idYoutube(url.value);
+    if (!id || tituloManual) return;
+    notaTitulo.textContent = "Buscando el título en YouTube…";
+    try {
+      const d = await (await fetch("/api/youtube?id=" + encodeURIComponent(id))).json();
+      if (d.titulo && !tituloManual) { titulo.value = d.titulo; notaTitulo.textContent = "Tomado de YouTube. Podés cambiarlo."; }
+      else notaTitulo.textContent = "No se encontró el título: escribilo vos.";
+    } catch (_) { notaTitulo.textContent = "No se encontró el título: escribilo vos."; }
+  });
+  const guardar = h("button", { class: "btn btn--primary", type: "submit" });
+  const textoGuardar = () => { guardar.textContent = vivo.checked ? "Guardar y poner EN VIVO" : "Guardar"; };
+  vivo.addEventListener("change", textoGuardar);
+  textoGuardar();
+  const tituloCampo = campo("Título que se ve en la web *", titulo);
+  tituloCampo.appendChild(notaTitulo);
   const form = h("form", { class: "form" },
-    campo("Título *", titulo),
-    campo("Enlace de YouTube *", url, "Copiá el enlace del directo desde YouTube (Compartir → Copiar)."),
-    campo("Partido", partido),
-    campo("Termina (opcional)", termina, "Pasada esta hora, el aviso desaparece solo de la web."),
-    h("label", { class: "campo campo--check" }, vivo, h("span", { text: "Mostrar EN VIVO en la web" })),
-    h("label", { class: "campo campo--check" }, otras, h("span", { text: "Apagar las demás transmisiones al prender esta" })),
+    campo("Enlace de YouTube *", url, "En YouTube: Compartir → Copiar enlace. Después pegalo acá."),
+    tituloCampo,
+    h("label", { class: "campo campo--check" }, vivo, h("span", { text: "Mostrar EN VIVO en la web ahora" })),
+    opcional("Más opciones (no hace falta tocarlas)",
+      campo("Partido", partido),
+      campo("Se apaga sola a esta hora", termina, "Opcional. Pasada esta hora, el aviso desaparece de la web."),
+      h("label", { class: "campo campo--check" }, otras, h("span", { text: "Apagar las demás transmisiones al prender esta" }))),
+    registro ? zonaPeligro("¿Ya no sirve? Podés eliminar esta transmisión. No se puede deshacer.",
+      boton("Eliminar transmisión", async (ev) => {
+        if (!(await confirmar("Vas a eliminar «" + registro.titulo + "».", { titulo: "¿Eliminar transmisión?", aceptar: "Sí, eliminar", peligro: true }))) return;
+        await conBoton(ev.target, async () => {
+          const r = await app.sb.from("transmisiones").delete().eq("id", registro.id);
+          if (r.error) throw r.error;
+          aviso("Eliminada.");
+          dlg.close();
+          await alGuardar();
+        }, "Eliminando…");
+      }, "btn--peligro")) : null,
     h("div", { class: "acciones" }, boton("Cancelar", () => dlg.close()), guardar));
 
   form.addEventListener("submit", async (ev) => {
@@ -85,7 +118,7 @@ function formulario(registro, alGuardar) {
     }, "Guardando…");
   });
   const dlg = dialogo(registro ? "Editar transmisión" : "Nueva transmisión", form);
-  titulo.focus();
+  url.focus();
 }
 
 export async function vista(main) {
@@ -95,32 +128,26 @@ export async function vista(main) {
   const refrescar = () => vista(main);
 
   const filas = data.map((t) => h("tr", {},
-    h("td", { "data-col": "Estado" }, etiqueta(t)),
     h("td", { "data-col": "Título" }, t.titulo),
+    h("td", { "data-col": "Estado" }, etiqueta(t)),
     h("td", { "data-col": "Enlace" }, h("a", { href: t.youtube_url, target: "_blank", rel: "noopener" }, "Abrir en YouTube")),
     h("td", { "data-col": "Termina" }, t.termina_en ? fechaHora(t.termina_en) : "—"),
     h("td", { class: "tabla__acciones" },
       vigente(t)
         ? boton("Apagar", (ev) => conBoton(ev.target, async () => { await apagar(t); aviso("Transmisión apagada."); await refrescar(); }), "btn--sec")
         : boton("Prender EN VIVO", (ev) => conBoton(ev.target, async () => { await prender(t, true); aviso("¡EN VIVO en la web!"); await refrescar(); }), "btn--vivo"),
-      boton("Editar", () => formulario(t, refrescar)),
-      boton("Borrar", async (ev) => {
-        if (!(await confirmar("¿Borrar la transmisión «" + t.titulo + "»?", { aceptar: "Borrar", peligro: true }))) return;
-        await conBoton(ev.target, async () => {
-          const r = await app.sb.from("transmisiones").delete().eq("id", t.id);
-          if (r.error) throw r.error;
-          aviso("Borrada.");
-          await refrescar();
-        });
-      }, "btn--peligro"))));
+      boton("Editar", () => formulario(t, refrescar)))));
 
+  const nueva = boton("+ Nueva transmisión", () => formulario(null, refrescar), "btn--primary");
   vaciar(main,
-    h("div", { class: "cabecera" },
-      h("h1", { text: "Transmisiones EN VIVO" }),
-      boton("+ Nueva transmisión", () => formulario(null, refrescar), "btn--primary")),
-    h("p", { class: "nota" }, "Cuando una transmisión está EN VIVO, la web muestra un aviso rojo arriba con el enlace. Si no hay ninguna, se ven los últimos videos como siempre. El aviso puede tardar hasta 1 minuto en aparecer o desaparecer."),
-    h("div", { class: "tabla-envoltura" },
+    encabezado({
+      titulo: "En vivo",
+      guia: "Pegá el enlace del directo de YouTube y la web muestra un aviso rojo «EN VIVO». Al terminar, tocá «Apagar». El aviso tarda hasta 1 minuto en aparecer o irse.",
+      accion: nueva
+    }),
+    filas.length ? h("div", { class: "tabla-envoltura" },
       h("table", { class: "tabla" },
-        h("thead", {}, h("tr", {}, ["Estado", "Título", "Enlace", "Termina", ""].map((t) => h("th", { text: t })))),
-        h("tbody", {}, filas.length ? filas : h("tr", {}, h("td", { colspan: 5, class: "vacio" }, "Todavía no hay transmisiones."))))));
+        h("thead", {}, h("tr", {}, ["Título", "Estado", "Enlace", "Termina", ""].map((t) => h("th", { text: t })))),
+        h("tbody", {}, filas)))
+      : vacio("Todavía no hay transmisiones. Cuando empiece un directo en YouTube, tocá «+ Nueva transmisión» y pegá el enlace."));
 }

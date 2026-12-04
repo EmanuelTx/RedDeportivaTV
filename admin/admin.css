@@ -11,20 +11,27 @@ html.con-dialogo, html.con-dialogo body { overflow: hidden; }
 [hidden] { display: none !important; }
 .oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-/* ---------- Botones del panel ---------- */
-.admin .btn { min-height: 48px; padding: 0 1.1em; font-size: 1.05rem; }
+/* ---------- Botones del panel ----------
+   Un solo significado por color, en todas las pantallas:
+   rojo lleno  = acción principal (Guardar, Publicar, Crear) — una por pantalla
+   gris        = acciones secundarias (Cancelar, Editar, Volver, Vista previa)
+   rojo borde  = Eliminar (siempre aparte y con confirmación)                  */
+.admin .btn { min-height: 48px; padding: 0 1.1em; font-size: 1.05rem; gap: .4em; }
 .admin .btn:hover { transform: none; }
+.admin .btn:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .admin .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn--sec { background: var(--black-3); color: var(--white); border-color: var(--line); }
 .btn--sec:hover { border-color: var(--white); }
-.btn--peligro { background: transparent; color: #ff6b6b; border-color: #5a1a1a; }
+.btn--peligro { background: transparent; color: #ff8a8a; border-color: #7a2a2a; }
 .btn--peligro:hover { background: #5a1a1a; color: var(--white); }
-.btn--publicar { background: var(--white); color: var(--black); }
-.btn--publicar:hover { background: var(--gray); }
+.btn--peligro-lleno { background: #b3141d; color: var(--white); border-color: #b3141d; }
+.btn--peligro-lleno:hover { background: #8e0f16; }
+.btn--publicar { background: var(--red); color: var(--white); }
+.btn--publicar:hover { background: var(--red-dark); }
 .btn--vivo { background: var(--red); color: var(--white); }
 .btn--facebook { background: #1877f2; color: var(--white); }
 .btn--whatsapp-mini { background: var(--whatsapp); color: #062b14; }
-.admin .btn--mini { min-height: 40px; padding: 0 .7em; font-size: .9rem; }
+.admin .btn--mini { min-height: 44px; min-width: 44px; padding: 0 .75em; font-size: .95rem; }
 .btn--derecha { margin-left: auto; }
 
 /* ---------- Pantallas centradas ---------- */
@@ -73,8 +80,48 @@ html.con-dialogo, html.con-dialogo body { overflow: hidden; }
 /* ---------- Encabezados y bloques ---------- */
 .cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .cabecera h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-right: auto; overflow-wrap: anywhere; }
-.volver { display: inline-block; color: var(--gray); text-decoration: none; margin-bottom: .75rem; }
-.volver:hover { color: var(--white); }
+.volver {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; margin-bottom: .75rem;
+  color: var(--white); text-decoration: none; font-weight: 600; border: 1px solid var(--line); border-radius: var(--radius); background: var(--black-2);
+}
+.volver:hover, .volver:focus-visible { border-color: var(--white); }
+
+/* Encabezado común: volver · título (+ estado) · guía · acción principal */
+.encabezado { margin-bottom: 1.25rem; }
+.encabezado__fila { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.encabezado h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin-right: auto; overflow-wrap: anywhere; line-height: 1.05; }
+.encabezado__accion { display: flex; flex-wrap: wrap; gap: .5rem; }
+.guia { margin: .5rem 0 0; color: #d4d4d4; font-size: 1.08rem; line-height: 1.5; max-width: 62ch; }
+
+/* Pasos numerados (mismo aspecto que «Publicar fotos») */
+.paso, .rap-paso { background: var(--black-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.1rem 1.25rem; display: grid; gap: .85rem; margin: 0 0 1rem; }
+.paso__titulo { display: flex; align-items: center; gap: .6rem; font-size: 1.5rem; }
+.paso__numero { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--red); color: var(--white); font-size: 1.15rem; }
+.paso__ayuda { margin: -.35rem 0 0; color: var(--gray); }
+
+/* «Más opciones»: lo que casi nunca hace falta tocar */
+.opcional { border-top: 1px solid var(--line); padding-top: .25rem; }
+.opcional > summary {
+  cursor: pointer; list-style: none; min-height: 48px; display: flex; align-items: center; gap: .5rem;
+  font-weight: 600; color: var(--gray);
+}
+.opcional > summary::-webkit-details-marker { display: none; }
+.opcional > summary::before { content: "+"; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; color: var(--white); font-weight: 700; }
+.opcional[open] > summary { color: var(--white); }
+.opcional[open] > summary::before { content: "−"; }
+.opcional__cuerpo { display: grid; gap: 1rem; padding: .5rem 0 .25rem; }
+
+/* Eliminar: aparte, al final, con explicación */
+.zona-peligro { display: grid; gap: .6rem; justify-items: start; margin: 1.5rem 0 .5rem; padding: 1rem 1.1rem; border: 1px dashed #5a1a1a; border-radius: var(--radius); }
+.zona-peligro p { margin: 0; color: var(--gray); }
+
+/* Lista vacía con instrucción */
+.vacio-guia { display: grid; gap: .75rem; justify-items: start; padding: 1.5rem 1.25rem; background: var(--black-2); border: 1px dashed var(--line); border-radius: var(--radius); }
+.vacio-guia p { margin: 0; font-size: 1.08rem; }
+
+/* Acciones secundarias de los editores (no van en la barra fija) */
+.otras-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.confirmar__texto { font-size: 1.1rem; line-height: 1.5; margin: 0 0 .5rem; }
 .bloque { background: var(--black-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; margin: 1rem 0; }
 .bloque h2 { font-size: 1.5rem; margin-bottom: 1rem; }
 .nota { color: var(--gray); font-size: .95rem; }
@@ -220,24 +267,34 @@ html.con-dialogo, html.con-dialogo body { overflow: hidden; }
   .acciones--pie .btn--primary { flex-grow: 2; }
   /* Barra de Guardar de los editores: fija abajo, por encima del teclado */
   .barra-acciones {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; margin: 0; flex-wrap: nowrap; overflow-x: auto;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; margin: 0; flex-wrap: nowrap;
     padding: .6rem max(.75rem, env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
     background: var(--black); border-top: 1px solid var(--line); transform: translateY(var(--vv-desfase, 0px));
   }
-  .barra-acciones .btn { flex: none; }
+  /* Solo 1 o 2 botones, grandes y a todo el ancho: nada queda escondido. */
+  .barra-acciones .btn { flex: 1 1 0; min-height: 54px; font-size: 1.1rem; }
+  .barra-acciones .btn--primary, .barra-acciones .btn--publicar { flex-grow: 2; }
+  .encabezado__accion { width: 100%; }
+  .encabezado__accion .btn { flex: 1 1 auto; min-height: 54px; font-size: 1.1rem; }
+  .otras-acciones .btn { flex: 1 1 calc(50% - .5rem); }
   .principal:has(.barra-acciones) { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
   .avisos { left: 12px; right: 12px; max-width: none; bottom: calc(84px + env(safe-area-inset-bottom)); }
   .portada__img { width: 100%; }
 
-  /* Tablas como tarjetas */
+  /* Tablas como tarjetas: el primer dato es el título, los botones abajo y grandes */
   .tabla thead { display: none; }
   .tabla, .tabla tbody, .tabla tr, .tabla td { display: block; width: 100%; }
-  .tabla tr { border-bottom: 1px solid var(--line); padding: .5rem 0; }
-  .tabla td { border: 0; padding: .3rem .8rem; }
+  .tabla tbody { display: grid; gap: .75rem; }
+  .tabla tr { background: var(--black-2); border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem 0 .5rem; }
+  .tabla tr.fila--alerta { border-color: #7a5a00; }
+  .tabla td { border: 0; padding: .25rem .9rem; }
   .tabla td[data-col]::before { content: attr(data-col) ": "; color: var(--gray-2); font-size: .85rem; }
-  .tabla__acciones { text-align: left; white-space: normal; }
-  .tabla__acciones .btn { margin: .2rem .3rem .2rem 0; }
-  .tabla-envoltura { border: 0; }
+  .tabla td:first-child { font-size: 1.15rem; font-weight: 600; }
+  .tabla td:first-child::before { display: none; }
+  .tabla td.vacio { padding: 1.25rem .9rem; }
+  .tabla__acciones { display: flex; flex-wrap: wrap; gap: .5rem; text-align: left; white-space: normal; padding-top: .6rem !important; }
+  .tabla__acciones .btn { margin: 0; flex: 1 1 auto; }
+  .tabla-envoltura { border: 0; overflow: visible; }
   .btn--derecha { margin-left: 0; }
 }
 
@@ -336,3 +393,30 @@ html.con-dialogo, html.con-dialogo body { overflow: hidden; }
 }
 .rap-secundario { display: grid; gap: .35rem; justify-items: start; }
 .rap-acciones .btn--primary { width: 100%; }
+
+/* ---------- Ajustes de la segunda ronda ---------- */
+.rap .rap-paso { margin: 0; }
+.cabecera + .guia { margin-top: -.5rem; margin-bottom: 1rem; }
+.foto__acciones .btn--mini { flex: 1 1 auto; }
+.zona-subida { min-height: 120px; }
+.portada-noticia { display: grid; gap: .75rem; grid-template-columns: 1fr; }
+.portada-noticia img { width: 100%; max-width: 480px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--black); }
+.portada-noticia img[src=""], .portada-noticia img:not([src]) { display: none; }
+.titulo-sugerido { margin: .35rem 0 0; color: var(--gray); font-size: .95rem; }
+.titulo-sugerido button { background: none; border: 0; color: var(--white); text-decoration: underline; font: inherit; cursor: pointer; min-height: 44px; padding: 0 .25rem; }
+.accesos--secundarios { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin-top: 0; }
+.accesos--secundarios .acceso { min-height: 76px; }
+.accesos--secundarios .acceso strong { font-size: 1.3rem; }
+.menu__grupo { margin-top: 1.25rem; }
+.form > .paso { margin: 0; }
+.barra .btn { white-space: nowrap; }
+@media (max-width: 480px) {
+  .barra { gap: .5rem; }
+  .barra__titulo { display: none; }
+  .barra__logo img { height: 30px; }
+  .barra .btn--mini { padding: 0 .6em; }
+}
+@media (max-width: 820px) {
+  .barra-acciones .btn--primary, .barra-acciones .btn--publicar { flex-grow: 1.3; }
+  .barra-acciones .btn { padding: 0 .6em; line-height: 1.1; }
+}

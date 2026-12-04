@@ -79,7 +79,7 @@ export function seguirAreaVisible() {
 
 export function dialogo(titulo, contenido, { ancho = false } = {}) {
   seguirAreaVisible();
-  const cerrarBtn = h("button", { class: "dlg__cerrar", type: "button", "aria-label": "Cerrar" }, "×");
+  const cerrarBtn = h("button", { class: "dlg__cerrar", type: "button", "aria-label": "Cerrar sin guardar" }, "×");
   const cuerpo = h("div", { class: "dlg__cuerpo" }, contenido);
   const dlg = h("dialog", { class: "dlg" + (ancho ? " dlg--ancho" : "") },
     h("div", { class: "dlg__cabeza" }, h("h2", { text: titulo }), cerrarBtn),
@@ -109,17 +109,70 @@ export function dialogo(titulo, contenido, { ancho = false } = {}) {
   return dlg;
 }
 
-export function confirmar(mensaje, { aceptar = "Aceptar", peligro = false } = {}) {
+export function confirmar(mensaje, { aceptar = "Aceptar", peligro = false, titulo } = {}) {
   return new Promise((resolver) => {
     let resultado = false;
-    const si = h("button", { class: "btn " + (peligro ? "btn--peligro" : "btn--primary"), type: "button" }, aceptar);
+    const si = h("button", { class: "btn " + (peligro ? "btn--peligro-lleno" : "btn--primary"), type: "button" }, aceptar);
     const no = h("button", { class: "btn btn--sec", type: "button" }, "Cancelar");
-    const dlg = dialogo("Confirmar", [h("p", { text: mensaje }), h("div", { class: "acciones" }, no, si)]);
+    const dlg = dialogo(titulo || (peligro ? "¿Seguro?" : "Confirmar"), [h("p", { class: "confirmar__texto", text: mensaje }), h("div", { class: "acciones" }, no, si)]);
     si.addEventListener("click", () => { resultado = true; dlg.close(); });
     no.addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", () => resolver(resultado));
     no.focus();
   });
+}
+
+/* ---------- Piezas comunes de todas las pantallas ----------
+   Mismo orden en todo el panel:
+     ← Volver   (si es una pantalla interna)
+     Título     + estado (si corresponde)
+     Guía: una frase que dice qué se hace acá
+     Acción principal (botón rojo, una sola por pantalla)               */
+
+export function encabezado({ titulo, guia, volver, accion, estado } = {}) {
+  return h("header", { class: "encabezado" },
+    volver ? h("a", { class: "volver", href: volver.href }, "← " + volver.texto) : null,
+    h("div", { class: "encabezado__fila" },
+      h("h1", { text: titulo }),
+      estado || null,
+      accion ? h("div", { class: "encabezado__accion" }, accion) : null),
+    guia ? h("p", { class: "guia" }, guia) : null);
+}
+
+/* Paso numerado (solo cuando el orden importa). */
+export function paso(numero, titulo, ayuda, ...hijos) {
+  return h("section", { class: "paso" },
+    h("h2", { class: "paso__titulo" }, numero ? h("span", { class: "paso__numero", "aria-hidden": "true" }, String(numero)) : null,
+      h("span", {}, (numero ? "Paso " + numero + ": " : "") + titulo)),
+    ayuda ? h("p", { class: "paso__ayuda" }, ayuda) : null,
+    ...hijos);
+}
+
+/* Bloque plegado con lo que casi nunca hace falta tocar. */
+export function opcional(resumen, ...hijos) {
+  return h("details", { class: "opcional" },
+    h("summary", {}, resumen),
+    h("div", { class: "opcional__cuerpo" }, ...hijos));
+}
+
+/* Eliminar siempre va aparte, al final y lejos de «Guardar». */
+export function zonaPeligro(texto, btn) {
+  return h("section", { class: "zona-peligro" }, h("p", {}, texto), btn);
+}
+
+/* Lista vacía: explica qué hacer y ofrece el botón para hacerlo. */
+export function vacio(texto, accion) {
+  return h("div", { class: "vacio-guia" }, h("p", {}, texto), accion || null);
+}
+
+/* Barra de acciones de los editores: en el celular queda fija abajo y
+   solo lleva lo principal (Guardar / Publicar). Lo demás va en «otras». */
+export function barraAcciones(...principales) {
+  return h("div", { class: "barra-acciones" }, ...principales);
+}
+export function otrasAcciones(...botones) {
+  const lista = botones.flat().filter(Boolean);
+  return lista.length ? h("div", { class: "otras-acciones" }, ...lista) : null;
 }
 
 /* ---------- Formularios ---------- */
@@ -212,7 +265,7 @@ export function errorAmigable(e) {
   const codigo = err.code || "";
   const msg = String((e && e.message) || err.message || e || "");
   if (codigo === "23505" || /duplicate key/.test(msg)) return "Ya existe otro registro con esa dirección (slug) o nombre. Cambialo y probá de nuevo.";
-  if (codigo === "23503" || /foreign key/.test(msg)) return "No se puede borrar: está en uso por partidos, noticias o álbumes.";
+  if (codigo === "23503" || /foreign key/.test(msg)) return "No se puede eliminar: todavía lo usan partidos, noticias o coberturas. Cambiá o eliminá esos primero.";
   if (codigo === "23514" || /check constraint/.test(msg)) return "Algún dato no es válido (largo, formato o valores). Revisá el formulario.";
   if (codigo === "42501" || /row-level security|permission denied/.test(msg)) return "No tenés permiso para esta acción. Volvé a iniciar sesión.";
   if (/Failed to fetch|NetworkError|Fallo de red|Load failed/.test(msg)) return "Sin conexión. Revisá internet y probá de nuevo.";
