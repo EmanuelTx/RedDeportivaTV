@@ -23,7 +23,6 @@ function hero(t) {
   const grande = t.imagenAlternativa || t.imagen;
   return `
     <section class="portada portada--cobertura" id="inicio" aria-labelledby="portada-titulo">
-      <img class="portada__fondo" src="${esc(t.imagen)}" alt="" aria-hidden="true" decoding="async">
       <div class="container portada__marco">
       <a class="portada__foto" href="${esc(ruta)}" tabindex="-1" aria-hidden="true">
         <img src="${esc(grande)}" srcset="${esc(t.imagen)} 640w, ${esc(grande)} 2048w" sizes="(min-width: 900px) 60vw, 100vw" alt="" fetchpriority="high" decoding="async"
@@ -84,7 +83,7 @@ async function piezas(ctx) {
 
 async function piezasConCache(ctx) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const clave = new Request(new URL(ctx.request.url).origin + "/__portada-v2", { method: "GET" });
+  const clave = new Request(new URL(ctx.request.url).origin + "/__portada-v3", { method: "GET" });
   if (cache) {
     try {
       const g = await cache.match(clave);

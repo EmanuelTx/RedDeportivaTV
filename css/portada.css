@@ -13,17 +13,13 @@
    la misma foto, que rellena el espacio sobrante sin franjas negras.
    Celular: foto arriba, texto abajo. Computadora: foto a la izquierda,
    título y botón a la derecha. */
+/* Fondo liso oscuro con un brillo rojo suave detrás de la foto (sin imagen de fondo). */
 .portada {
-  position: relative; isolation: isolate; overflow: hidden; background: #000;
+  position: relative; isolation: isolate; overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 30% 35%, rgba(225,6,0,.16), transparent 70%),
+    linear-gradient(180deg, #17181b 0%, #0d0d0f 70%, #000 100%);
   padding: var(--header-h) 0 2.75rem;
-}
-.portada__fondo {
-  position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px);
-  object-fit: cover; filter: blur(28px) saturate(1.15); transform: scale(1.05);
-}
-.portada::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.72) 55%, #000 100%);
 }
 .portada__marco { position: relative; display: grid; gap: .75rem; padding-top: .75rem; }
 .portada__foto {
@@ -65,7 +61,6 @@
   .portada__texto { border-left: 4px solid var(--red); padding: .5rem 0 .5rem clamp(1rem, 2vw, 1.75rem); gap: .75rem; }
   .portada__titulo { font-size: clamp(2.2rem, 3.6vw, 3.6rem); }
 }
-@media (prefers-reduced-motion: reduce) { .portada__fondo { transform: none; } }
 
 /* ---------- 2. Buscador ---------- */
 .busqueda-inicio { position: relative; z-index: 2; margin-top: -2rem; }
