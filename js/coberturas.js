@@ -15,6 +15,16 @@
     if (alt && img.src !== alt) { img.removeAttribute("data-alternativa"); img.src = alt; }
   }, true);
 
+  /* ---- Lupa de la cabecera (/coberturas#buscar): directo al campo ---- */
+  var campoQ = document.getElementById("q");
+  function irAlBuscador() {
+    if (location.hash !== "#buscar" || !campoQ) return;
+    campoQ.scrollIntoView({ block: "center" });
+    try { campoQ.focus({ preventScroll: true }); } catch (_) { campoQ.focus(); }
+  }
+  irAlBuscador();
+  window.addEventListener("hashchange", irAlBuscador);
+
   /* ---- Filtros: abiertos en computadora, botón en celular ---- */
   var filtros = document.querySelector(".filtros");
   if (filtros && window.matchMedia("(min-width: 900px)").matches) filtros.open = true;

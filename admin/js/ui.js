@@ -36,23 +36,75 @@ export function vaciar(el, ...hijos) {
 
 export function aviso(mensaje, tipo = "ok") {
   const zona = document.getElementById("avisos");
+  // Si hay una ventana abierta, el aviso va dentro de ella: si no, quedaría
+  // tapado por el fondo oscuro de la ventana.
+  const abierta = [...document.querySelectorAll("dialog[open]")].pop();
+  if (abierta && zona.parentNode !== abierta) abierta.appendChild(zona);
   const el = h("div", { class: "aviso aviso--" + tipo, role: tipo === "error" ? "alert" : "status" }, mensaje);
   zona.appendChild(el);
   setTimeout(() => el.classList.add("aviso--fuera"), tipo === "error" ? 7000 : 3500);
   setTimeout(() => el.remove(), tipo === "error" ? 7600 : 4100);
 }
 
-/* ---------- Diálogos ---------- */
+/* ---------- Área visible real (Safari de iPhone) ----------
+   En Safari, 100vh mide la pantalla como si sus barras estuvieran ocultas y
+   no se achica al abrir el teclado. visualViewport sí da el área que de
+   verdad se ve; la guardamos en variables CSS que usan el panel y las
+   ventanas: --vv-alto (alto visible), --vv-arriba (desplazamiento) y
+   --vv-desfase (cuánto tapa el teclado por abajo, en negativo). */
+export function seguirAreaVisible() {
+  const vv = window.visualViewport;
+  const raiz = document.documentElement;
+  if (!vv || raiz.dataset.vv) return;
+  raiz.dataset.vv = "1";
+  let pendiente = false;
+  const medir = () => {
+    pendiente = false;
+    raiz.style.setProperty("--vv-alto", vv.height + "px");
+    raiz.style.setProperty("--vv-arriba", vv.offsetTop + "px");
+    raiz.style.setProperty("--vv-desfase", Math.min(0, vv.offsetTop + vv.height - window.innerHeight) + "px");
+  };
+  const pedir = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(medir); } };
+  vv.addEventListener("resize", pedir);
+  vv.addEventListener("scroll", pedir);
+  window.addEventListener("orientationchange", () => setTimeout(medir, 300));
+  medir();
+}
+
+/* ---------- Diálogos ----------
+   Una sola ventana para todos los formularios: cabecera fija, contenido con
+   su propio desplazamiento y la fila de botones final (.acciones) fija abajo.
+   En el celular ocupa toda el área visible, así Guardar nunca queda detrás de
+   las barras de Safari ni del teclado. */
 
 export function dialogo(titulo, contenido, { ancho = false } = {}) {
+  seguirAreaVisible();
   const cerrarBtn = h("button", { class: "dlg__cerrar", type: "button", "aria-label": "Cerrar" }, "×");
+  const cuerpo = h("div", { class: "dlg__cuerpo" }, contenido);
   const dlg = h("dialog", { class: "dlg" + (ancho ? " dlg--ancho" : "") },
     h("div", { class: "dlg__cabeza" }, h("h2", { text: titulo }), cerrarBtn),
-    h("div", { class: "dlg__cuerpo" }, contenido)
+    cuerpo
   );
+  // La última fila de botones queda fija al pie de la ventana.
+  const ultimo = cuerpo.lastElementChild;
+  const filaFinal = ultimo && (ultimo.matches(".acciones") ? ultimo
+    : ultimo.lastElementChild && ultimo.lastElementChild.matches(".acciones") ? ultimo.lastElementChild : null);
+  if (filaFinal) filaFinal.classList.add("acciones--pie");
+  // Al tocar un campo, llevarlo a la zona visible (por encima del teclado).
+  cuerpo.addEventListener("focusin", (ev) => {
+    const t = ev.target;
+    if (!t.matches("input, select, textarea")) return;
+    setTimeout(() => { try { t.scrollIntoView({ block: "nearest" }); } catch { /* nada */ } }, 350);
+  });
   cerrarBtn.addEventListener("click", () => dlg.close());
-  dlg.addEventListener("close", () => dlg.remove());
+  dlg.addEventListener("close", () => {
+    const zona = document.getElementById("avisos");
+    if (zona && dlg.contains(zona)) document.body.appendChild(zona);
+    dlg.remove();
+    if (!document.querySelector("dialog[open]")) document.documentElement.classList.remove("con-dialogo");
+  });
   document.body.appendChild(dlg);
+  document.documentElement.classList.add("con-dialogo");
   dlg.showModal();
   return dlg;
 }

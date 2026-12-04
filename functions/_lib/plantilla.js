@@ -123,11 +123,13 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
       <a href="/" class="header__logo" aria-label="RedDeportivaTV, ir al inicio">
         <img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375">
       </a>
+      <a class="header__buscar" href="/coberturas#buscar" aria-label="Buscar coberturas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Buscar</span></a>
       <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">
         <span></span><span></span><span></span>
       </button>
       <nav class="nav" id="nav" aria-label="Navegación principal">
         <ul class="nav__list">
+          <li><a href="/noticias">Noticias</a></li>
           <li><a href="/coberturas">Coberturas</a></li>
           <li><a href="/#videos">Videos</a></li>
           <li><a href="/#nosotros">Nosotros</a></li>
@@ -426,8 +428,11 @@ export function formularioBusqueda(f, cat, { compacto = false } = {}) {
             <label>Mes
               <select name="mes">${opcion("", "Todos", f.mes)}${MESES.map((m, i) => opcion(i + 1, m[0].toUpperCase() + m.slice(1), f.mes)).join("")}</select>
             </label>
-            <label>Desde <input type="date" name="desde" value="${esc(f.desde)}"></label>
-            <label>Hasta <input type="date" name="hasta" value="${esc(f.hasta)}"></label>
+            <label>Jugado desde <input type="date" name="desde" value="${esc(f.desde)}"></label>
+            <label>Jugado hasta <input type="date" name="hasta" value="${esc(f.hasta)}"></label>
+            <label>Publicado
+              <select name="publicado">${opcion("", "En cualquier momento", f.publicado)}${opcion("7", "Última semana", f.publicado)}${opcion("30", "Último mes", f.publicado)}${opcion("365", "Último año", f.publicado)}</select>
+            </label>
             <div class="filtros__acciones">
               <button class="btn btn--primary" type="submit">Aplicar</button>
               <a class="btn btn--ghost" href="/coberturas">Limpiar todo</a>
@@ -460,12 +465,34 @@ export function paginaCatalogo(ctx, { f, cat, resultado, arch, origenUrl }) {
     return u.pathname + u.search;
   };
   const selectorOrden = `<nav class="orden-chips" aria-label="Ordenar coberturas"><span>Ordenar:</span>${[
-    ["fecha", "Fecha del partido o evento"], ["reciente", "Agregadas recientemente"]].map(([v, t]) =>
+    ["fecha", "Fecha del partido o evento"], ["reciente", "Publicadas recientemente"]].map(([v, t]) =>
     `<a href="${esc(urlOrden(v))}"${f.orden === v ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</nav>`;
+
+  const quitar = (...claves) => {
+    const u = new URL(origenUrl);
+    u.searchParams.delete("pagina");
+    for (const k of claves) u.searchParams.delete(k);
+    return u.pathname + (u.search || "");
+  };
+  const nombreDe = (lista, slug) => (lista.find((x) => x.slug === slug) || {}).nombre || slug;
+  const PUBLICADO = { 7: "Publicado: última semana", 30: "Publicado: último mes", 365: "Publicado: último año" };
+  const chips = [
+    f.q && ["«" + f.q + "»", ["q"]],
+    f.campeonato && [nombreDe(cat.campeonatos, f.campeonato), ["campeonato", "categoria", "jornada"]],
+    f.categoria && [nombreDe(cat.categorias, f.categoria), ["categoria", "jornada"]],
+    f.jornada && [nombreDe(cat.jornadas, f.jornada), ["jornada"]],
+    f.tipo && [{ partido: "Partidos", jornada: "Jornadas", campeonato: "Generales de campeonato", evento: "Eventos" }[f.tipo], ["tipo"]],
+    f.anio && [(f.mes ? MESES[f.mes - 1] + " " : "") + f.anio, ["anio", "mes"]],
+    f.desde && ["Desde " + fechaCorta(f.desde), ["desde"]],
+    f.hasta && ["Hasta " + fechaCorta(f.hasta), ["hasta"]],
+    f.publicado && [PUBLICADO[f.publicado], ["publicado"]]
+  ].filter(Boolean);
+  const chipsActivos = chips.length ? `<ul class="filtros-activos" aria-label="Filtros aplicados">${chips.map(([t, k]) =>
+    `<li><a href="${esc(quitar(...k))}" aria-label="Quitar filtro ${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></a></li>`).join("")}</ul>` : "";
 
   const encabezado = hayBusqueda
     ? `<p class="resultados__cuenta">${resultado.total === 1 ? "1 cobertura" : esc(resultado.total) + " coberturas"}${f.q ? ` para «${esc(f.q)}»` : ""}</p>`
-    : `<h2 class="cob-subtitulo">${f.orden === "reciente" ? "Agregadas recientemente" : "Últimas coberturas"}</h2>`;
+    : `<h2 class="cob-subtitulo">${f.orden === "reciente" ? "Publicadas recientemente" : "Últimas coberturas"}</h2>`;
 
   const vacio = `
       <div class="sin-resultados">
@@ -486,6 +513,7 @@ export function paginaCatalogo(ctx, { f, cat, resultado, arch, origenUrl }) {
       ${chipsArchivo(arch)}
       <div class="resultados" aria-live="polite">
         ${encabezado}
+        ${chipsActivos}
         ${selectorOrden}
         ${mostrados ? `<div class="tarjetas" id="tarjetas">${resultado.items.map((t, i) => tarjeta(t, { cargaInmediata: i < 3 })).join("")}</div>` : vacio}
         ${quedan ? `<p class="ver-mas"><a class="btn btn--ghost" id="verMas" href="${esc(siguiente.pathname + siguiente.search)}" data-pagina="${f.pagina}">Ver más</a></p>` : ""}

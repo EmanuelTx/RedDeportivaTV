@@ -18,10 +18,10 @@
 
   /* Últimas coberturas */
   var galeria = document.getElementById("galleryGrid");
-  if (galeria) {
-    fetch("/api/coberturas?limite=9").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  if (galeria && !galeria.getAttribute("data-servidor")) {
+    fetch("/api/coberturas?limite=8").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.cantidad) return; // sin coberturas: queda el contenido de siempre
-      galeria.className = "tarjetas";
+      galeria.className = "tarjetas tarjetas--portada";
       galeria.innerHTML = d.html;    // HTML generado y escapado en el servidor
       escalonar(galeria, "tarjeta--nueva");
     }).catch(function () { /* queda el contenido de siempre */ });
@@ -30,8 +30,8 @@
   /* Últimas noticias: la sección solo aparece si hay noticias publicadas */
   var noticias = document.getElementById("noticiasGrid");
   var seccionNoticias = document.getElementById("ultimas-noticias");
-  if (noticias && seccionNoticias) {
-    fetch("/api/noticias?limite=3").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  if (noticias && seccionNoticias && !noticias.getAttribute("data-servidor")) {
+    fetch("/api/noticias?limite=4").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.cantidad) return;
       noticias.setAttribute("data-cantidad", String(d.cantidad));
       noticias.innerHTML = d.html;

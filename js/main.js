@@ -135,7 +135,7 @@
   /* ---------- Galería ---------- */
   function renderGaleria() {
     var grid = $("#galleryGrid");
-    if (!grid) return;
+    if (!grid || grid.getAttribute("data-servidor")) return; // ya vino con las coberturas reales
     var fotos = data.galeria || [];
     var minimo = Math.max(data.galeriaMinima || 0, fotos.length);
 

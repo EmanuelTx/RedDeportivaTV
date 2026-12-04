@@ -5,7 +5,9 @@
 //    no sea el de pruebas, se cancelan antes de salir del navegador.
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
+// MOTOR=webkit usa el motor de Safari (instalado con «npx playwright-core install webkit»).
+const MOTOR = (process.env.MOTOR || "edge").toLowerCase();
 import { CARPETA_PRIVADA, REF_PRODUCCION, REF_PRUEBAS, PUERTO_LOCAL, leerSecreto, sinProduccion } from "./proyecto.mjs";
 
 export const BASE = `http://localhost:${PUERTO_LOCAL}`;
@@ -28,9 +30,11 @@ export async function protegerContexto(contexto, avisos = []) {
 /** Abre Edge. `conSesion: true` reutiliza la sesión guardada (si existe). */
 export async function abrir({ conSesion = false, movil = false, visible = false } = {}) {
   fs.mkdirSync(CARPETA_PRIVADA, { recursive: true });
-  const navegador = await chromium.launch({ channel: "msedge", headless: !visible, args: visible ? ["--start-maximized"] : [] });
+  const navegador = MOTOR === "webkit"
+    ? await webkit.launch({ headless: !visible })
+    : await chromium.launch({ channel: "msedge", headless: !visible, args: visible ? ["--start-maximized"] : [] });
   const opciones = movil
-    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: MOTOR !== "webkit", hasTouch: true }
     : { viewport: { width: 1366, height: 800 } };
   if (visible && !movil) opciones.viewport = null; // ventana real: usa el tamaño de la ventana
   if (conSesion && fs.existsSync(ARCHIVO_SESION)) opciones.storageState = ARCHIVO_SESION;

@@ -1,0 +1,126 @@
+/* =========================================================
+   Portada de portal deportivo (solo index.html).
+   Orden: última cobertura → buscador → noticias → últimas coberturas →
+   campeonatos → videos → quiénes somos, servicios, redes y contacto.
+   Negro, rojo y blanco; la placa roja inclinada es el único recurso
+   gráfico (el mismo de las placas de TV del resto del sitio).
+   ========================================================= */
+
+/* ---------- 1. Última cobertura (compacta: las noticias quedan cerca) ---------- */
+.portada {
+  position: relative; isolation: isolate; display: flex; align-items: flex-end;
+  min-height: clamp(330px, 56svh, 470px);
+  padding: calc(var(--header-h) + 1.5rem) 0 3.25rem;
+  background: #000; overflow: hidden;
+}
+@media (min-width: 900px) { .portada { min-height: clamp(420px, 62vh, 580px); padding-bottom: 4rem; } }
+.portada__foto { position: absolute; inset: 0; z-index: -1; display: block; }
+.portada__foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.portada__foto::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(0deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.55) 38%, rgba(0,0,0,.08) 70%),
+    linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 60%);
+}
+.portada__texto { display: grid; gap: .6rem; justify-items: start; }
+.portada__placa {
+  margin: 0; display: inline-block; background: var(--red); color: var(--white);
+  font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .95rem;
+  padding: .25em calc(.8em + var(--corte, 14px)) .25em .8em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte, 14px)) 100%, 0 100%);
+}
+.portada__titulo {
+  font-size: clamp(2.1rem, 7vw, 3.8rem); font-weight: 800; line-height: .95; max-width: 18ch;
+  text-shadow: 0 2px 18px rgba(0,0,0,.5); overflow-wrap: anywhere;
+}
+.portada__titulo a { color: inherit; text-decoration: none; }
+.portada__titulo a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 4px; text-underline-offset: 6px; }
+.portada__meta { margin: 0; color: #e6e6e6; font-size: clamp(1rem, 2.4vw, 1.2rem); max-width: 40rem; }
+.portada__boton { margin-top: .5rem; }
+
+/* ---------- 2. Buscador ---------- */
+.busqueda-inicio { position: relative; z-index: 2; margin-top: -2rem; }
+.busqueda-inicio__form {
+  display: flex; align-items: center; gap: .5rem; background: var(--white); color: #555;
+  border-left: 6px solid var(--red); padding: .4rem .4rem .4rem .9rem; box-shadow: 0 14px 34px rgba(0,0,0,.5);
+}
+.busqueda-inicio__form svg { flex: none; color: var(--black); }
+.busqueda-inicio__form input {
+  flex: 1; min-width: 0; min-height: 52px; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: max(16px, 1.1rem); color: var(--black);
+}
+.busqueda-inicio__form input::placeholder { color: #6b6b6b; }
+.busqueda-inicio__form:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.busqueda-inicio__form .btn { flex: none; min-height: 52px; padding: 0 1.3em; }
+.atajos {
+  display: flex; gap: .5rem; align-items: center; overflow-x: auto; padding: .9rem 0 .2rem;
+  scrollbar-width: none; color: var(--gray-2); font-size: .95rem;
+}
+.atajos::-webkit-scrollbar { display: none; }
+.atajos span { flex: none; }
+.atajos a {
+  flex: none; padding: .45rem .9rem; border: 1px solid var(--line); color: var(--white); text-decoration: none;
+  font-weight: 600; white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center;
+}
+.atajos a:hover, .atajos a:focus-visible { border-color: var(--red); }
+
+/* ---------- Encabezados de sección ---------- */
+.seccion-inicio { padding: clamp(2.25rem, 6vw, 3.75rem) 0; }
+.seccion-inicio__cabeza {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  border-bottom: 2px solid var(--line); margin-bottom: 1.25rem; padding-bottom: .5rem; position: relative;
+}
+.seccion-inicio__cabeza::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 72px; height: 2px; background: var(--red); }
+.seccion-inicio__titulo { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; }
+.noticias-inicio { padding-top: clamp(2rem, 5vw, 3rem); }
+
+/* ---------- 3. Noticias: una principal y las demás en lista ---------- */
+.noticias--portada { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.noticias--portada .noticia:first-child .noticia__titulo { font-size: clamp(1.7rem, 5vw, 2.5rem); }
+.noticias--portada .noticia:first-child .noticia__media { aspect-ratio: 16 / 9; }
+.noticias--portada .noticia:not(:first-child) .noticia__enlace { flex-direction: row; }
+.noticias--portada .noticia:not(:first-child) .noticia__media { flex: 0 0 38%; aspect-ratio: 4 / 3; }
+.noticias--portada .noticia:not(:first-child) .noticia__cuerpo { padding: .75rem .9rem; gap: .3rem; }
+.noticias--portada .noticia:not(:first-child) .noticia__titulo { font-size: clamp(1.15rem, 3.6vw, 1.35rem); }
+.noticias--portada .noticia:not(:first-child) .noticia__texto,
+.noticias--portada .noticia:not(:first-child) .noticia__mas { display: none; }
+@media (min-width: 900px) {
+  .noticias--portada { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-auto-rows: auto; }
+  .noticias--portada .noticia:first-child { grid-row: span 3; }
+  .noticias--portada[data-cantidad="1"] { grid-template-columns: 1fr; }
+  .noticias--portada .noticia:not(:first-child) .noticia__texto { display: -webkit-box; -webkit-line-clamp: 2; font-size: .95rem; }
+}
+
+/* ---------- 4. Últimas coberturas ---------- */
+.tarjetas--portada { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (min-width: 700px) { .tarjetas--portada { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+@media (min-width: 1050px) { .tarjetas--portada { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 699px) {
+  .tarjetas--portada .tarjeta__cuerpo { padding: .6rem .65rem .75rem; }
+  .tarjetas--portada .tarjeta__titulo { font-size: 1.1rem; }
+  .tarjetas--portada .tarjeta__meta, .tarjetas--portada .tarjeta__fecha { font-size: .8rem; }
+}
+
+/* ---------- 5. Campeonatos ---------- */
+.champs { background: var(--black-2); }
+.campeonatos-inicio { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .campeonatos-inicio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+.campeonato-inicio {
+  position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--black);
+  text-decoration: none; color: var(--white); border-bottom: 4px solid var(--red);
+}
+.campeonato-inicio__foto, .campeonato-inicio__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.campeonato-inicio__foto .tarjeta__sin-imagen { display: grid; place-items: center; height: 100%; }
+.campeonato-inicio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 100%); }
+.campeonato-inicio__texto { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: .15rem; padding: .75rem .9rem; }
+.campeonato-inicio__texto strong { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.25rem, 4vw, 1.8rem); line-height: 1; }
+.campeonato-inicio__texto span { color: #d8d8d8; font-size: .9rem; }
+.campeonato-inicio:hover strong, .campeonato-inicio:focus-visible strong { color: var(--red); }
+
+/* ---------- 6. Videos y lo institucional: más compactos ---------- */
+.videos.seccion-inicio { padding-bottom: clamp(2.5rem, 6vw, 4rem); }
+.about, .services, .social { padding: clamp(2.75rem, 7vw, 4.5rem) 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .portada__titulo a:hover { text-decoration: none; }
+}

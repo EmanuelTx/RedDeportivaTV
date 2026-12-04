@@ -8,16 +8,19 @@
    ========================================================= */
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { app } from "./estado.js";
-import { h, vaciar, aviso, campo, boton, conBoton, errorAmigable } from "./ui.js";
+import { h, vaciar, aviso, campo, boton, conBoton, errorAmigable, seguirAreaVisible, fechaCorta } from "./ui.js";
 import * as publicaciones from "./publicaciones.js";
 import * as catalogos from "./catalogos.js";
 import * as transmisiones from "./transmisiones.js";
 import * as coberturas from "./coberturas.js";
 import * as dias from "./dias.js";
+import * as rapida from "./rapida.js";
 
 const $ = (id) => document.getElementById(id);
 
 const SECCIONES = {
+  inicio: (main) => vistaInicio(main),
+  publicar: (main, p) => rapida.vista(main, p),
   coberturas: (main, p) => coberturas.vista(main, p),
   dias: (main, p) => dias.vista(main, p),
   noticias: (main, p) => publicaciones.vista(main, "noticias", p),
@@ -78,7 +81,7 @@ async function entrar(sesion) {
   app.nombre = admin.nombre;
   $("usuarioNombre").textContent = admin.nombre;
   pantalla("panel");
-  if (!location.hash || location.hash === "#") location.replace("#/coberturas");
+  if (!location.hash || location.hash === "#") location.replace("#/inicio");
   else await navegar();
 }
 
@@ -87,7 +90,7 @@ async function entrar(sesion) {
 function rutaActual() {
   const partes = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (partes[0] === "albumes") partes[0] = "coberturas"; // enlaces viejos del panel
-  const seccion = SECCIONES[partes[0]] ? partes[0] : "coberturas";
+  const seccion = SECCIONES[partes[0]] ? partes[0] : "inicio";
   return { seccion, params: partes.slice(1) };
 }
 
@@ -105,6 +108,33 @@ async function navegar() {
     console.error(e);
     vaciar(main, h("p", { class: "error" }, errorAmigable(e)), boton("Reintentar", navegar));
   }
+}
+
+/* ---------- Inicio del panel: accesos grandes ---------- */
+
+async function vistaInicio(main) {
+  const acceso = (href, titulo, texto, clase = "") => h("a", { class: "acceso " + clase, href }, h("strong", {}, titulo), h("span", {}, texto));
+  let pendiente = null;
+  try { pendiente = JSON.parse(localStorage.getItem("rdtv-rapida-pendiente") || "null"); } catch (_) { /* nada */ }
+  const recientes = h("ul", { class: "recientes" }, h("li", { class: "nota" }, "Cargando…"));
+  vaciar(main,
+    h("div", { class: "cabecera" }, h("h1", { text: "Hola, ¿qué querés hacer?" })),
+    pendiente ? h("div", { class: "alerta alerta--suave" },
+      h("span", {}, "Tenés una cobertura sin terminar: «" + pendiente.titulo + "»."),
+      h("a", { class: "btn btn--primary", href: "#/publicar/continuar" }, "Continuar")) : null,
+    h("nav", { class: "accesos", "aria-label": "Accesos rápidos" },
+      acceso("#/publicar", "Publicar fotos", "Elegí el campeonato y las fotos. Listo.", "acceso--principal"),
+      acceso("#/noticias/nuevo", "Publicar una noticia", "Título, texto y una foto."),
+      acceso("#/coberturas", "Mis coberturas", "Ver, corregir o agregar fotos."),
+      acceso("#/noticias", "Mis noticias", "Editar o despublicar.")),
+    h("section", { class: "bloque" }, h("h2", { text: "Últimas coberturas" }), recientes),
+    h("p", { class: "nota" }, "Las demás opciones (campeonatos, categorías, jornadas, partidos, en vivo) están en el menú."));
+  const { data, error } = await app.sb.from("albumes").select("id, titulo, fecha, estado, visible, fotos(count)").order("creado_en", { ascending: false }).limit(5);
+  if (error) { vaciar(recientes, h("li", { class: "error" }, errorAmigable(error))); return; }
+  vaciar(recientes, data.length ? data.map((a) => h("li", {},
+    h("a", { href: "#/coberturas/" + a.id }, h("strong", {}, a.titulo),
+      h("span", {}, [fechaCorta(a.fecha), (a.fotos && a.fotos[0] ? a.fotos[0].count : 0) + " fotos", a.estado === "publicada" && a.visible ? "En la web" : "Sin publicar"].filter(Boolean).join(" · ")))))
+    : h("li", { class: "nota" }, "Todavía no hay coberturas."));
 }
 
 /* ---------- Mi cuenta ---------- */
@@ -144,6 +174,7 @@ function vistaCuenta(main) {
 /* ---------- Arranque ---------- */
 
 async function iniciar() {
+  seguirAreaVisible();
   let cfg;
   try {
     cfg = await configuracion();

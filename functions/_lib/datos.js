@@ -54,8 +54,13 @@ function cabeceras(clave) {
   return h;
 }
 
+/* Fotos públicas: se sirven por /img/… (copia en Cloudflare, ver
+   functions/img/[[ruta]].js). Si una ruta no tiene la forma que genera el
+   panel, se usa la dirección directa de Supabase como antes. */
+export const RUTA_FOTO_RE = /^(albumes|noticias)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9][a-z0-9-]{0,80}\.(jpg|jpeg|png|webp)$/;
 export function urlPublica(cfg, ruta) {
   if (!ruta) return null;
+  if (RUTA_FOTO_RE.test(ruta)) return "/img/" + ruta;
   return cfg.url + "/storage/v1/object/public/" + BUCKET_PUBLICO + "/" + ruta.split("/").map(encodeURIComponent).join("/");
 }
 
@@ -132,6 +137,7 @@ export function leerFiltros(url, cat) {
     mes: p.get("mes") || "",
     desde: p.get("desde") || "",
     hasta: p.get("hasta") || "",
+    publicado: ["7", "30", "365"].includes(p.get("publicado")) ? p.get("publicado") : "",
     orden: ORDENES.includes(p.get("orden")) ? p.get("orden") : "fecha",
     pagina: Math.min(Math.max(parseInt(p.get("pagina") || "1", 10) || 1, 1), 50)
   };
@@ -171,7 +177,13 @@ export function leerFiltros(url, cat) {
     p_hasta: hasta,
     p_orden: f.orden
   };
-  f.activos = ["q", "campeonato", "categoria", "jornada", "tipo", "anio", "desde", "hasta"].filter((k) => f[k]).length;
+  // Fecha de publicación (requiere la migración 4). Solo se envía si se usa,
+  // así la búsqueda sigue funcionando con la base anterior.
+  if (f.publicado) {
+    const d = new Date(Date.now() - (parseInt(f.publicado, 10) - 1) * 86400000);
+    f.args.p_publicado_desde = fechaParaguay(d.toISOString());
+  }
+  f.activos = ["q", "campeonato", "categoria", "jornada", "tipo", "anio", "desde", "hasta", "publicado"].filter((k) => f[k]).length;
   return f;
 }
 
@@ -539,4 +551,26 @@ export async function listarNoticias(ctx, { limite = 9, offset = 0, excluir = nu
       campeonato: n.campeonato ? n.campeonato.nombre : ""
     }))
   };
+}
+
+/* =========================================================
+   Portada: campeonatos con coberturas publicadas (RLS: solo lo público),
+   con la portada de su cobertura más reciente y la cantidad.
+   ========================================================= */
+export async function campeonatosPortada(ctx, cat, limite = 6) {
+  const cfg = requerirConfig(ctx);
+  const filas = await consultar(cfg, "albumes?select=campeonato_id,portada_publica,fecha&campeonato_id=not.is.null&order=fecha.desc.nullslast&limit=400");
+  const porCamp = new Map();
+  for (const f of filas) {
+    const c = cat.campeonato[f.campeonato_id];
+    if (!c) continue;
+    const x = porCamp.get(c.id) || { slug: c.slug, nombre: c.nombre, temporada: c.temporada || "", cantidad: 0, imagen: null, imagenAlternativa: null, fecha: f.fecha };
+    x.cantidad++;
+    if (!x.imagen && f.portada_publica) {
+      x.imagen = urlPublica(cfg, rutaMini(f.portada_publica));
+      x.imagenAlternativa = urlPublica(cfg, f.portada_publica);
+    }
+    porCamp.set(c.id, x);
+  }
+  return [...porCamp.values()].slice(0, limite);
 }

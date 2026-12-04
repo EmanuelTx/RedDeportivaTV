@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>La Red Deportiva TV | Noticias, fotos y transmisiones de futsal en Ciudad del Este</title>
   <meta name="description" content="La Red Deportiva TV (RedDeportivaTV) es un medio deportivo de Ciudad del Este, Alto Paraná, Paraguay: noticias, fotografía deportiva, futsal, resúmenes de partidos y transmisiones en vivo.">
   <meta name="theme-color" content="#0a0a0a">
@@ -22,13 +22,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="assets/img/fotos/futbol-duelo-1600.jpg"
-        imagesrcset="assets/img/fotos/futbol-duelo-800.jpg 800w, assets/img/fotos/futbol-duelo-1600.jpg 1600w" imagesizes="100vw">
 
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/en-vivo.css">
   <link rel="stylesheet" href="css/coberturas.css">
   <link rel="stylesheet" href="css/visual.css">
+  <link rel="stylesheet" href="css/portada.css">
   <script>function f(e){var t=e&&e.viewTransition;if(t)["ready","finished","updateCallbackDone"].forEach(function(k){t[k]&&t[k].catch&&t[k].catch(function(){})})}addEventListener("pagereveal",f);addEventListener("pageswap",f);</script>
 
   <script type="application/ld+json">
@@ -76,9 +75,11 @@
   <!-- ===================== CABECERA ===================== -->
   <header class="header" id="header">
     <div class="container header__inner">
-      <a href="#inicio" class="header__logo" aria-label="RedDeportivaTV, ir al inicio">
+      <a href="/" class="header__logo" aria-label="La Red Deportiva TV, ir al inicio">
         <img src="assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375">
       </a>
+
+      <a class="header__buscar" href="/coberturas#buscar" aria-label="Buscar coberturas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Buscar</span></a>
 
       <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">
         <span></span><span></span><span></span>
@@ -86,13 +87,11 @@
 
       <nav class="nav" id="nav" aria-label="Navegación principal">
         <ul class="nav__list">
-          <li><a href="/coberturas">Coberturas</a></li>
           <li><a href="/noticias">Noticias</a></li>
-          <li><a href="#nosotros">Nosotros</a></li>
+          <li><a href="/coberturas">Coberturas</a></li>
+          <li><a href="#campeonatos">Campeonatos</a></li>
           <li><a href="#videos">Videos</a></li>
-          <li><a href="#galeria">Galería</a></li>
-          <li><a href="#campeonatos">Torneos</a></li>
-          <li><a href="#servicios">Servicios</a></li>
+          <li><a href="#nosotros">Nosotros</a></li>
           <li><a href="#contacto" class="nav__cta">Contratar</a></li>
         </ul>
       </nav>
@@ -100,59 +99,89 @@
   </header>
 
   <main id="contenido">
+    <h1 class="solo-lectores">La Red Deportiva TV: fotos, noticias y transmisiones de futsal en Ciudad del Este</h1>
 
-    <!-- ===================== 1. HERO ===================== -->
-    <section class="hero" id="inicio" aria-labelledby="hero-title">
-      <div class="hero__bg" aria-hidden="true">
+    <!-- ===================== 1. ÚLTIMA COBERTURA =====================
+         functions/index.js reemplaza este bloque por la última cobertura
+         publicada (su foto de portada). Si no hay ninguna o la base no
+         responde, queda esta portada fija. -->
+    <!--PORTADA:HERO-->
+    <section class="portada" id="inicio" aria-labelledby="portada-titulo">
+      <div class="portada__foto" aria-hidden="true">
         <img src="assets/img/fotos/futbol-duelo-1600.jpg"
              srcset="assets/img/fotos/futbol-duelo-800.jpg 800w, assets/img/fotos/futbol-duelo-1600.jpg 1600w"
              sizes="100vw" alt="" width="1600" height="1142" fetchpriority="high">
       </div>
-      <div class="container hero__content">
-        <p class="tag"><span class="tag__dot" aria-hidden="true"></span> Futsal · Fútbol de salón</p>
-        <h1 class="hero__title" id="hero-title">
-          <span class="hero__linea"><span>Cada jugada.</span></span>
-          <span class="hero__linea"><span>Cada gol.</span></span>
-          <span class="hero__linea"><span>Cada festejo.</span></span>
-        </h1>
-        <p class="hero__lead">
-          <strong>La Red Deportiva TV</strong> cubre desde Ciudad del Este los torneos que importan con fotografía deportiva, videos resumen y transmisiones en vivo.
-        </p>
-        <div class="hero__actions">
-          <a href="#campeonatos" class="btn btn--primary">Ver coberturas</a>
-          <a href="https://www.youtube.com/@reddeportivatvcde6044" class="btn btn--ghost" target="_blank" rel="noopener">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.1V8.9l5.4 3.1-5.4 3.1Z"/></svg>
-            Ver YouTube
-          </a>
-          <a href="#contacto" class="btn btn--light">Contactar</a>
-        </div>
-      </div>
-
-      <div class="ticker" aria-hidden="true">
-        <div class="ticker__track">
-          <span>Fotografía deportiva</span><span>Resúmenes de partidos</span><span>Goles y festejos</span><span>Transmisiones en vivo</span><span>Narración deportiva</span><span>Seguimiento de campeonatos</span>
-          <span>Fotografía deportiva</span><span>Resúmenes de partidos</span><span>Goles y festejos</span><span>Transmisiones en vivo</span><span>Narración deportiva</span><span>Seguimiento de campeonatos</span>
-        </div>
+      <div class="container portada__texto">
+        <p class="portada__placa">Futsal · Ciudad del Este</p>
+        <h2 class="portada__titulo" id="portada-titulo">Cada jugada. Cada gol. Cada festejo.</h2>
+        <p class="portada__meta">Fotos, videos resumen y transmisiones en vivo de los torneos de Alto Paraná.</p>
+        <a class="btn btn--primary portada__boton" href="/coberturas">Ver las coberturas</a>
       </div>
     </section>
+    <!--/PORTADA:HERO-->
 
-    <!-- ===================== ÚLTIMAS NOTICIAS =====================
-         Se llena con las noticias publicadas (js/inicio-coberturas.js).
-         Si todavía no hay ninguna, la sección queda oculta. -->
-    <section class="section noticias-inicio" id="ultimas-noticias" aria-labelledby="news-title" hidden>
+    <!-- ===================== 2. BUSCADOR ===================== -->
+    <section class="busqueda-inicio" aria-label="Buscar coberturas">
       <div class="container">
-        <div class="section__head reveal">
-          <div>
-            <p class="eyebrow">Lo último de los torneos</p>
-            <h2 class="section__title" id="news-title">Últimas noticias</h2>
-          </div>
-          <a href="/noticias" class="link-arrow">Ver todas las noticias</a>
-        </div>
-        <div class="noticias" id="noticiasGrid"></div>
+        <form class="busqueda-inicio__form" action="/coberturas" method="get" role="search">
+          <label class="solo-lectores" for="qInicio">Buscá tu partido, equipo o campeonato</label>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <input id="qInicio" name="q" type="search" placeholder="Equipo, campeonato o fecha" autocomplete="off" enterkeyhint="search">
+          <button class="btn btn--primary" type="submit">Buscar</button>
+        </form>
+        <!--PORTADA:ATAJOS--><!--/PORTADA:ATAJOS-->
       </div>
     </section>
 
-    <!-- ===================== 2. QUIÉNES SOMOS ===================== -->
+    <!-- ===================== 3. NOTICIAS ===================== -->
+    <section class="section seccion-inicio noticias-inicio" id="ultimas-noticias" aria-labelledby="news-title" hidden>
+      <div class="container">
+        <div class="seccion-inicio__cabeza">
+          <h2 class="seccion-inicio__titulo" id="news-title">Noticias</h2>
+          <a href="/noticias" class="link-arrow">Todas las noticias</a>
+        </div>
+        <!--PORTADA:NOTICIAS--><div class="noticias noticias--portada" id="noticiasGrid"></div><!--/PORTADA:NOTICIAS-->
+      </div>
+    </section>
+
+    <!-- ===================== 4. ÚLTIMAS COBERTURAS ===================== -->
+    <section class="section seccion-inicio gallery" id="galeria" aria-labelledby="gallery-title">
+      <div class="container">
+        <div class="seccion-inicio__cabeza">
+          <h2 class="seccion-inicio__titulo" id="gallery-title">Últimas coberturas</h2>
+          <a href="/coberturas?orden=reciente" class="link-arrow">Ver todas</a>
+        </div>
+        <!-- Si la base no responde, quedan las fotos de js/data.js -->
+        <!--PORTADA:COBERTURAS--><div class="gallery__grid" id="galleryGrid"></div><!--/PORTADA:COBERTURAS-->
+      </div>
+    </section>
+
+    <!-- ===================== 5. CAMPEONATOS ===================== -->
+    <section class="section seccion-inicio champs" id="campeonatos" aria-labelledby="champs-title">
+      <div class="container">
+        <div class="seccion-inicio__cabeza">
+          <h2 class="seccion-inicio__titulo" id="champs-title">Campeonatos</h2>
+          <a href="/coberturas" class="link-arrow">Buscar por campeonato</a>
+        </div>
+        <!-- Campeonatos con coberturas publicadas (functions/index.js). Sin base: tarjetas de js/data.js -->
+        <!--PORTADA:CAMPEONATOS--><div class="champs__grid" id="champsGrid"></div><!--/PORTADA:CAMPEONATOS-->
+      </div>
+    </section>
+
+    <!-- ===================== 6. VIDEOS ===================== -->
+    <section class="section seccion-inicio videos" id="videos" aria-labelledby="videos-title">
+      <div class="container">
+        <div class="seccion-inicio__cabeza">
+          <h2 class="seccion-inicio__titulo" id="videos-title">Videos</h2>
+          <a href="https://www.youtube.com/@reddeportivatvcde6044" class="link-arrow" target="_blank" rel="noopener">Canal de YouTube</a>
+        </div>
+        <!-- Los videos se cargan desde la base y js/data.js → "videos" -->
+        <div class="videos__grid" id="videosGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 7. QUIÉNES SOMOS ===================== -->
     <section class="section about" id="nosotros" aria-labelledby="about-title">
       <div class="container about__grid">
         <div class="about__media reveal">
@@ -162,7 +191,7 @@
           <p class="eyebrow">Quiénes somos</p>
           <h2 class="section__title" id="about-title">Un emprendimiento familiar con pasión por el deporte</h2>
           <p>
-            La Red Deportiva TV es un medio deportivo familiar de Ciudad del Este, Alto Paraná, que nace del amor por el fútbol y el futsal. Estamos en la cancha para contar lo que pasa:
+            <strong>La Red Deportiva TV</strong> es un medio deportivo familiar de Ciudad del Este, Alto Paraná, que nace del amor por el fútbol y el futsal. Estamos en la cancha para contar lo que pasa:
             los goles, las atajadas, los festejos y el esfuerzo de cada equipo.
           </p>
           <p>
@@ -174,77 +203,6 @@
             <li>Fotografía</li><li>Resúmenes</li><li>En vivo</li><li>Narración</li>
           </ul>
         </div>
-      </div>
-    </section>
-
-    <!-- ===================== 3. COBERTURA DESTACADA ===================== -->
-    <section class="section featured" id="destacada" aria-labelledby="featured-title">
-      <div class="container">
-        <!-- El contenido se carga desde js/data.js → "coberturaDestacada" -->
-        <article class="featured__card reveal" id="featuredCard">
-          <div class="featured__media">
-            <img src="assets/img/fotos/futsal-festejo-1600.jpg" alt="Jugadores de futsal festejando un gol" width="1600" height="1140" loading="lazy">
-          </div>
-          <div class="featured__body">
-            <p class="tag tag--live"><span class="tag__dot" aria-hidden="true"></span> Cobertura actual</p>
-            <h2 class="featured__title" id="featured-title">Futsal Paranaense</h2>
-            <p class="featured__text">Seguimos el torneo partido a partido: resúmenes, goles y fotos en nuestras redes.</p>
-            <a href="https://www.youtube.com/@reddeportivatvcde6044" class="btn btn--primary" target="_blank" rel="noopener">Ver cobertura</a>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ===================== 4. VIDEOS ===================== -->
-    <section class="section videos" id="videos" aria-labelledby="videos-title">
-      <div class="container">
-        <div class="section__head reveal">
-          <div>
-            <p class="eyebrow">En YouTube</p>
-            <h2 class="section__title" id="videos-title">Últimos videos</h2>
-          </div>
-          <a href="https://www.youtube.com/@reddeportivatvcde6044" class="link-arrow" target="_blank" rel="noopener">Ver canal completo</a>
-        </div>
-        <!-- Los videos se cargan desde js/data.js → "videos" -->
-        <div class="videos__grid" id="videosGrid"></div>
-      </div>
-    </section>
-
-    <!-- ===================== 5. ÚLTIMAS COBERTURAS ===================== -->
-    <section class="section gallery" id="galeria" aria-labelledby="gallery-title">
-      <div class="container">
-        <div class="section__head reveal">
-          <div>
-            <p class="eyebrow">Fotos y videos de cada partido</p>
-            <h2 class="section__title" id="gallery-title">Últimas coberturas</h2>
-          </div>
-          <div class="section__enlaces">
-            <a href="/coberturas" class="link-arrow">Ver todas las coberturas</a>
-            <a href="/coberturas?orden=reciente" class="link-arrow">Agregadas recientemente</a>
-          </div>
-        </div>
-        <!-- Se reemplaza por las últimas coberturas (las más recientes según la fecha
-             real del partido o evento; ver js/inicio-coberturas.js).
-             Si no hay conexión con la base de datos, quedan las fotos de js/data.js. -->
-        <div class="gallery__grid" id="galleryGrid"></div>
-        <div class="inicio-coberturas__acciones">
-          <a href="/coberturas" class="btn btn--primary">Ver todas las coberturas</a>
-          <a href="https://www.facebook.com/profile.php?id=61596329971481" class="link-arrow" target="_blank" rel="noopener">También en Facebook</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== 6. CAMPEONATOS ===================== -->
-    <section class="section champs" id="campeonatos" aria-labelledby="champs-title">
-      <div class="container">
-        <div class="section__head reveal">
-          <div>
-            <p class="eyebrow">Campeonatos y coberturas</p>
-            <h2 class="section__title" id="champs-title">Los torneos que seguimos</h2>
-          </div>
-        </div>
-        <!-- Las tarjetas se cargan desde js/data.js → "campeonatos" -->
-        <div class="champs__grid" id="champsGrid"></div>
       </div>
     </section>
 

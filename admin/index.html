@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0a0a">
   <title>Panel · RedDeportivaTV</title>
@@ -46,19 +46,20 @@
   <div id="panel" class="panel" hidden>
     <header class="barra">
       <button id="menuBoton" class="barra__menu" type="button" aria-label="Abrir menú">☰</button>
-      <a href="#/coberturas" class="barra__logo"><img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375"></a>
+      <a href="#/inicio" class="barra__logo"><img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375"></a>
       <span class="barra__titulo">Panel</span>
       <span class="barra__usuario" id="usuarioNombre"></span>
       <a class="btn btn--sec btn--mini" href="/" target="_blank" rel="noopener">Ver web ↗</a>
       <button id="salir" class="btn btn--sec btn--mini" type="button">Salir</button>
     </header>
     <nav class="menu" aria-label="Secciones">
-      <p class="menu__grupo">Contenido</p>
-      <a href="#/coberturas" data-seccion="coberturas">Coberturas</a>
-      <a href="#/dias" data-seccion="dias">Coberturas del día</a>
+      <a href="#/inicio" data-seccion="inicio">Inicio</a>
+      <a href="#/publicar" data-seccion="publicar" class="menu__destacado">Publicar fotos</a>
+      <a href="#/coberturas" data-seccion="coberturas">Mis coberturas</a>
       <a href="#/noticias" data-seccion="noticias">Noticias</a>
       <a href="#/envivo" data-seccion="envivo">En vivo</a>
-      <p class="menu__grupo">Organización</p>
+      <p class="menu__grupo">Más opciones</p>
+      <a href="#/dias" data-seccion="dias">Coberturas del día</a>
       <a href="#/campeonatos" data-seccion="campeonatos">Campeonatos</a>
       <a href="#/categorias" data-seccion="categorias">Categorías</a>
       <a href="#/jornadas" data-seccion="jornadas">Jornadas</a>
