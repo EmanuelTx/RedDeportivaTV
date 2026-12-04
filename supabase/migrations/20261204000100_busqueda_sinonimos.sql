@@ -19,6 +19,21 @@
 -- durante el recálculo para no tocar fechas de modificación ni actividad).
 -- =====================================================================
 
+begin;
+
+-- ---------------------------------------------------------------------
+-- 0. Comprobaciones previas (si algo falla, no se aplica nada)
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if to_regclass('private.migraciones') is null
+     or not exists (select 1 from private.migraciones where nombre = '20261117000100_dias_cobertura') then
+    raise exception 'Falta la migración 3 (días de cobertura). No se aplicó nada.';
+  end if;
+end;
+$$;
+insert into private.migraciones (nombre) values ('20261204000100_busqueda_sinonimos');
+
 -- ---------------------------------------------------------------------
 -- 1. Máximo 3 administradores
 -- ---------------------------------------------------------------------
@@ -314,3 +329,5 @@ grant execute on function
   to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+commit;
