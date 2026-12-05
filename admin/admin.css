@@ -420,3 +420,9 @@ html.con-dialogo, html.con-dialogo body { overflow: hidden; }
   .barra-acciones .btn--primary, .barra-acciones .btn--publicar { flex-grow: 1.3; }
   .barra-acciones .btn { padding: 0 .6em; line-height: 1.1; }
 }
+.alerta--info { background: #10243a; border-color: #2a5a8a; }
+.alerta .acciones { width: 100%; margin: 0; }
+.login__olvide { background: none; border: 0; color: #fff; text-decoration: underline; font: inherit; font-size: 1rem; min-height: 44px; cursor: pointer; }
+.login__guia { margin: 0; color: #cfcfcf; text-align: center; }
+.login__mensaje--ok { color: #8fe3a0; }
+.pasos-lista { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .5rem; line-height: 1.45; }

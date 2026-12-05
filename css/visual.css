@@ -269,7 +269,7 @@ html.visor-abierto { overflow: hidden; }
      de la foto se calcula sobre el espacio real y la foto nunca se recorta
      (antes la fila era automática y la foto podía pasarse por abajo). */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
-  padding: 68px 12px 8px; touch-action: pinch-zoom; cursor: grab;
+  padding: 68px 12px 8px; touch-action: none; cursor: grab;
 }
 .visor .visor__img {
   display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; margin: 0;
@@ -357,3 +357,27 @@ html.visor-abierto { overflow: hidden; }
   .noticia--nueva { animation: none !important; }
   .noticia:hover, .noticia:hover .noticia__media img { transform: none; }
 }
+
+/* =========================================================
+   Visor: herramientas (Compartir · Ampliar · Descargar) y ampliación
+   ========================================================= */
+.visor__herramientas {
+  position: absolute; z-index: 2; top: 12px; left: 12px; right: 72px;
+  display: flex; flex-wrap: wrap; gap: .4rem;
+}
+.visor__accion {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .8rem;
+  background: rgba(30, 30, 30, .88); color: var(--white); border: 1px solid rgba(255, 255, 255, .18);
+  font: 600 .95rem/1 var(--font-body, inherit); text-decoration: none; cursor: pointer; border-radius: 4px;
+}
+.visor__accion[hidden] { display: none; }
+.visor__accion svg { width: 20px; height: 20px; flex: none; }
+.visor__accion:hover, .visor__accion:focus-visible, .visor__accion[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
+.visor__aviso {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  margin: 0; padding: .7rem 1rem; background: var(--white); color: #111; font-weight: 600; max-width: calc(100% - 24px); text-align: center;
+}
+.visor .visor__img--zoom { cursor: move; box-shadow: none; }
+.visor .visor__img--suave { transition: transform .22s var(--ease); }
+@media (max-width: 380px) { .visor__accion { padding: 0 .55rem; font-size: .85rem; } }
+.cob-galeria__ayuda { margin: -.25rem 0 .9rem; color: #a8a8a8; font-size: .95rem; }

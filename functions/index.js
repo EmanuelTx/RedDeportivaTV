@@ -9,7 +9,7 @@
    Supabase aunque haya muchas visitas).
    ========================================================= */
 import { catalogos, buscar, listarNoticias, campeonatosPortada, configSupabase } from "./_lib/datos.js";
-import { esc, tarjeta, tarjetaNoticia, fechaLegible } from "./_lib/plantilla.js";
+import { esc, tarjeta, tarjetaNoticia, fechaLegible, balizaAnaliticas } from "./_lib/plantilla.js";
 
 const SEGUNDOS = 60;
 
@@ -120,6 +120,8 @@ export async function onRequestGet(ctx) {
   } catch (e) {
     console.error("portada:", e.message);
   }
+  const baliza = balizaAnaliticas(ctx);
+  if (baliza) html = html.replace("</body>", "  " + baliza + "\n</body>");
   const h = new Headers(resp.headers);
   h.set("Content-Type", "text/html; charset=utf-8");
   h.set("Cache-Control", "public, max-age=60");

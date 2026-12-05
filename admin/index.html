@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0a0a">
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/iconos/panel-apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Panel RDTV">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Panel · RedDeportivaTV</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e30613'/%3E%3Ctext x='32' y='45' font-family='Arial Black,Arial' font-weight='900' font-size='34' fill='%23fff' text-anchor='middle'%3ETV%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,7 +43,43 @@
       </label>
       <p id="loginMensaje" class="login__mensaje" role="alert"></p>
       <button id="loginBoton" class="btn btn--primary" type="submit">Entrar</button>
+      <button id="olvideBoton" class="login__olvide" type="button">¿Olvidaste tu contraseña?</button>
       <a class="login__volver" href="/">← Volver a la web</a>
+    </form>
+  </section>
+
+  <!-- Olvidé mi contraseña: pedir el correo con el enlace -->
+  <section id="recuperar" class="centro" hidden>
+    <form id="recuperarForm" class="login">
+      <img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375" class="login__logo">
+      <h1>Recuperar la contraseña</h1>
+      <p class="login__guia">Escribí tu correo. Te mandamos un enlace para elegir una contraseña nueva.</p>
+      <label class="campo">
+        <span class="campo__etiqueta">Correo</span>
+        <input id="recuperarCorreo" type="email" autocomplete="username" required>
+      </label>
+      <p id="recuperarMensaje" class="login__mensaje login__mensaje--ok" role="status"></p>
+      <button id="recuperarBoton" class="btn btn--primary" type="submit">Enviar el enlace</button>
+      <button id="recuperarVolver" class="login__olvide" type="button">← Volver a entrar</button>
+    </form>
+  </section>
+
+  <!-- Elegir contraseña nueva (al abrir el enlace del correo) -->
+  <section id="nuevaClave" class="centro" hidden>
+    <form id="nuevaClaveForm" class="login">
+      <img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375" class="login__logo">
+      <h1>Elegí tu contraseña nueva</h1>
+      <p class="login__guia">Mínimo 10 caracteres. Mejor varias palabras al azar, fáciles de recordar para vos.</p>
+      <label class="campo">
+        <span class="campo__etiqueta">Contraseña nueva</span>
+        <input id="nuevaClave1" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <label class="campo">
+        <span class="campo__etiqueta">Repetir contraseña</span>
+        <input id="nuevaClave2" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <p id="nuevaClaveMensaje" class="login__mensaje" role="alert"></p>
+      <button id="nuevaClaveBoton" class="btn btn--primary" type="submit">Guardar y entrar</button>
     </form>
   </section>
 

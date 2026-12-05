@@ -48,9 +48,66 @@ async function configuracion() {
 /* ---------- Pantallas ---------- */
 
 function pantalla(cual) {
-  $("cargando").hidden = cual !== "cargando";
-  $("login").hidden = cual !== "login";
-  $("panel").hidden = cual !== "panel";
+  for (const id of ["cargando", "login", "recuperar", "nuevaClave", "panel"]) $(id).hidden = cual !== id;
+}
+
+/* ---------- Recuperar la contraseña ----------
+   1) «¿Olvidaste tu contraseña?» → correo con un enlace temporal (Supabase).
+      El mensaje es siempre el mismo: no revela qué correos tienen cuenta.
+   2) El enlace vuelve a /admin/ con #access_token=…&type=recovery: se abre la
+      pantalla «Elegí tu contraseña nueva». El enlace sirve también si se pidió
+      en la computadora y se abre en el celular. */
+function datosDelEnlace() {
+  const h = location.hash.startsWith("#") ? location.hash.slice(1) : "";
+  if (!/(^|&)(access_token|error_code|error)=/.test(h)) return null;
+  const p = new URLSearchParams(h);
+  // Sacar los datos del enlace de la barra de direcciones (y del historial)
+  history.replaceState(null, "", location.pathname);
+  return {
+    tipo: p.get("type"), access: p.get("access_token"), refresh: p.get("refresh_token"),
+    error: p.get("error_code") || p.get("error"), detalle: p.get("error_description") || ""
+  };
+}
+
+function mostrarRecuperar() {
+  pantalla("recuperar");
+  $("recuperarMensaje").textContent = "";
+  $("recuperarCorreo").value = $("loginCorreo").value;
+  $("recuperarCorreo").focus();
+}
+
+async function pedirEnlace(ev) {
+  ev.preventDefault();
+  const correo = $("recuperarCorreo").value.trim();
+  if (!correo) return;
+  await conBoton($("recuperarBoton"), async () => {
+    const { error } = await app.sb.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + "/admin/" });
+    // Siempre el mismo aviso (exista o no la cuenta). Solo se distingue «esperá un rato».
+    $("recuperarMensaje").textContent = error && (error.status === 429 || /rate|seconds/i.test(error.message))
+      ? "Ya pediste un enlace hace poco. Esperá unos minutos y probá de nuevo."
+      : "Listo. Si ese correo tiene una cuenta en el panel, en unos minutos te llega un mensaje con el enlace. Revisá también la carpeta «Spam». El enlace vence en una hora.";
+  }, "Enviando…");
+}
+
+async function guardarClaveNueva(ev) {
+  ev.preventDefault();
+  const a = $("nuevaClave1").value, b = $("nuevaClave2").value;
+  $("nuevaClaveMensaje").textContent = "";
+  if (!$("nuevaClaveForm").reportValidity()) return;
+  if (a !== b) { $("nuevaClaveMensaje").textContent = "Las dos contraseñas no coinciden."; return; }
+  await conBoton($("nuevaClaveBoton"), async () => {
+    const { error } = await app.sb.auth.updateUser({ password: a });
+    if (error) {
+      $("nuevaClaveMensaje").textContent = /different|same/i.test(error.message)
+        ? "Tiene que ser distinta de la anterior."
+        : /weak|short|characters/i.test(error.message) ? "Es muy corta o muy fácil. Probá con varias palabras." : errorAmigable(error);
+      return;
+    }
+    $("nuevaClave1").value = $("nuevaClave2").value = "";
+    const { data } = await app.sb.auth.getSession();
+    aviso("Contraseña nueva guardada.");
+    if (data.session) await entrar(data.session); else mostrarLogin("Contraseña cambiada. Entrá con la nueva.");
+  }, "Guardando…");
 }
 
 function mostrarError(mensaje) {
@@ -170,6 +227,12 @@ function vistaCuenta(main) {
     h("section", { class: "bloque" },
       h("p", {}, h("strong", { text: app.nombre }), h("br"), app.usuario.email),
       form),
+    h("section", { class: "bloque acceso-directo" },
+      h("h2", { text: "Tener el panel en el celular" }),
+      h("p", { class: "nota" }, "Así lo abrís con un toque, como una aplicación (ícono rojo «PANEL»)."),
+      h("ul", { class: "pasos-lista" },
+        h("li", {}, h("strong", { text: "iPhone (Safari): " }), "tocá el botón Compartir (cuadrado con flecha hacia arriba) → «Agregar a inicio» → «Agregar»."),
+        h("li", {}, h("strong", { text: "Android (Chrome): " }), "tocá el menú ⋮ (arriba a la derecha) → «Agregar a la pantalla principal» o «Instalar aplicación»."))),
     h("section", { class: "zona-peligro" },
       h("h2", { text: "Seguridad" }),
       h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados."),
@@ -220,9 +283,29 @@ async function iniciar() {
     }, "Entrando…");
   });
 
+  $("olvideBoton").addEventListener("click", mostrarRecuperar);
+  $("recuperarVolver").addEventListener("click", () => mostrarLogin());
+  $("recuperarForm").addEventListener("submit", pedirEnlace);
+  $("nuevaClaveForm").addEventListener("submit", guardarClaveNueva);
   $("salir").addEventListener("click", () => app.sb.auth.signOut({ scope: "local" }));
   $("menuBoton").addEventListener("click", () => document.body.classList.toggle("menu-abierto"));
   window.addEventListener("hashchange", navegar);
+
+  // ¿Se abrió el enlace del correo de recuperación?
+  const enlace = datosDelEnlace();
+  if (enlace && enlace.error) {
+    mostrarLogin(/expired|invalid/i.test(enlace.error + " " + enlace.detalle)
+      ? "El enlace venció o ya se usó. Tocá «¿Olvidaste tu contraseña?» para pedir otro."
+      : "No se pudo usar el enlace. Pedí otro con «¿Olvidaste tu contraseña?».");
+    return;
+  }
+  if (enlace && enlace.tipo === "recovery" && enlace.access && enlace.refresh) {
+    const { error } = await app.sb.auth.setSession({ access_token: enlace.access, refresh_token: enlace.refresh });
+    if (error) { mostrarLogin("El enlace venció o ya se usó. Tocá «¿Olvidaste tu contraseña?» para pedir otro."); return; }
+    pantalla("nuevaClave");
+    $("nuevaClave1").focus();
+    return;
+  }
 
   try {
     const { data } = await app.sb.auth.getSession();

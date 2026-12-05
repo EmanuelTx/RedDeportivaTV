@@ -32,3 +32,12 @@
 
 .pub__estado { text-align: left; }
 .pub__estado .btn { margin-top: .5rem; }
+
+/* Foto principal de la noticia: entera, sin recortes; las verticales no ocupan más que la pantalla */
+.pub__portada { background: #000; }
+.pub__portada img { max-height: 78vh; max-height: 78svh; object-fit: contain; margin: 0 auto; display: block; }
+/* Miniaturas recortadas: el recorte favorece la parte de arriba (caras) */
+.noticia__media img, .tarjeta__media img { object-position: 50% 30%; }
+/* Página de campeonato: buscador propio */
+.buscador--campeonato { margin: 1.25rem 0 .5rem; }
+.pub__articulo .compartir + .pub__portada { margin-top: 1.25rem; }

@@ -92,15 +92,41 @@ function requerirConfig(ctx) {
 
 /* ---------- Catálogos (campeonatos, categorías, jornadas) ---------- */
 
+/* Catálogos (campeonatos, categorías, jornadas): son públicos y cambian poco.
+   Se guarda una copia compartida en Cloudflare durante 60 s para no repetir
+   3 consultas a Supabase en cada página vista. Un cambio en el panel se ve en
+   la web como máximo un minuto después. */
+const CATALOGOS_SEGUNDOS = 60;
 export async function catalogos(ctx) {
   const cfg = requerirConfig(ctx);
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const clave = new Request(new URL(ctx.request.url).origin + "/__catalogos-v1", { method: "GET" });
+  if (cache) {
+    try {
+      const g = await cache.match(clave);
+      if (g) return armarCatalogos(await g.json());
+    } catch (_) { /* sin copia: se consulta */ }
+  }
+  const crudo = await catalogosDesdeSupabase(cfg);
+  if (cache && ctx.waitUntil) {
+    const r = new Response(JSON.stringify(crudo), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + CATALOGOS_SEGUNDOS } });
+    ctx.waitUntil(cache.put(clave, r).catch(() => {}));
+  }
+  return armarCatalogos(crudo);
+}
+
+function armarCatalogos({ campeonatos, categorias, jornadas }) {
+  const porId = (lista) => Object.fromEntries(lista.map((x) => [x.id, x]));
+  return { campeonatos, categorias, jornadas, campeonato: porId(campeonatos), categoria: porId(categorias), jornada: porId(jornadas) };
+}
+
+async function catalogosDesdeSupabase(cfg) {
   const [campeonatos, categorias, jornadas] = await Promise.all([
     consultar(cfg, "campeonatos?select=id,nombre,slug,temporada,descripcion,orden&order=orden.asc,nombre.asc"),
     consultar(cfg, "categorias?select=id,campeonato_id,nombre,slug,orden&order=orden.asc,nombre.asc"),
     consultar(cfg, "jornadas?select=id,campeonato_id,categoria_id,nombre,slug,fecha,orden&order=orden.asc,fecha.asc.nullslast,nombre.asc")
   ]);
-  const porId = (lista) => Object.fromEntries(lista.map((x) => [x.id, x]));
-  return { campeonatos, categorias, jornadas, campeonato: porId(campeonatos), categoria: porId(categorias), jornada: porId(jornadas) };
+  return { campeonatos, categorias, jornadas };
 }
 
 /* Nombres de jornadas para un selector: si en la lista hay dos jornadas con
@@ -280,8 +306,13 @@ const COLUMNAS_COBERTURA =
 
 export async function obtenerCobertura(ctx, slug, cat) {
   const cfg = requerirConfig(ctx);
-  const filas = await consultar(cfg, "albumes?slug=eq." + encodeURIComponent(slug) +
-    "&select=" + encodeURIComponent(COLUMNAS_COBERTURA) + "&limit=1");
+  const pedir = (columnas) => consultar(cfg, "albumes?slug=eq." + encodeURIComponent(slug) +
+    "&select=" + encodeURIComponent(columnas) + "&limit=1");
+  // descarga_permitida llega con la migración M5; si la base todavía no la tiene,
+  // la página se arma igual (sin botón de descarga).
+  let filas;
+  try { filas = await pedir(COLUMNAS_COBERTURA + ",descarga_permitida"); }
+  catch (_) { filas = await pedir(COLUMNAS_COBERTURA); }
   const a = filas[0];
   if (!a) return null;
   const fotos = (a.fotos || []).slice().sort((x, y) => x.orden - y.orden).map((f) => ({
@@ -312,6 +343,8 @@ export async function obtenerCobertura(ctx, slug, cat) {
     jornada: cat.jornada[a.jornada_id] || null,
     partido: a.partido || null,
     fotosDisponibles: Boolean(a.fotos_disponibles),
+    descargaPermitida: a.descarga_permitida === true,
+    campeonatoId: a.campeonato_id || null,
     video: a.video_publico || null,
     estadoFotos: estadoPublico(a.fotos_estado_publico, a.fotos_disponibles && fotos.length),
     estadoVideo: estadoPublico(a.video_estado_publico, a.video_publico),
@@ -361,16 +394,19 @@ export async function obtenerCampeonato(ctx, slugCampeonato, slugCategoria, cat)
   }
   const categorias = cat.categorias.filter((k) => k.campeonato_id === campeonato.id);
   const jornadas = cat.jornadas.filter((j) => j.campeonato_id === campeonato.id && (!categoria || j.categoria_id === categoria.id));
-  const recientes = await buscar(ctx, cat, {
-    p_campeonato: campeonato.id, p_categoria: categoria ? categoria.id : null, p_orden: "fecha"
-  }, { limite: 12 });
-  return { campeonato, categoria, categorias, jornadas, recientes };
+  const [recientes, noticias, videos] = await Promise.all([
+    buscar(ctx, cat, { p_campeonato: campeonato.id, p_categoria: categoria ? categoria.id : null, p_orden: "fecha" }, { limite: 12 }),
+    // Noticias y videos del campeonato: si alguna consulta falla, la página se muestra igual.
+    listarNoticias(ctx, { limite: 3, campeonatoId: campeonato.id }).then((r) => r.items).catch(() => []),
+    videosPublicos(ctx, cat, 24).then((l) => l.filter((v) => v.campeonatoId === campeonato.id).slice(0, 4)).catch(() => [])
+  ]);
+  return { campeonato, categoria, categorias, jornadas, recientes, noticias, videos };
 }
 
 /* ---------- Noticia individual ---------- */
 
 const CONSULTA_NOTICIA =
-  "id,slug,titulo,descripcion,contenido,portada_path,portada_alt,publicado_en,actualizado_en," +
+  "id,slug,titulo,descripcion,contenido,portada_path,portada_alt,publicado_en,actualizado_en,campeonato_id," +
   "campeonato:campeonatos(nombre,slug),categoria:categorias!noticias_categoria_id_fkey(nombre,slug)," +
   "partido:partidos(equipo_local,equipo_visitante,fecha,goles_local,goles_visitante)";
 
@@ -389,6 +425,8 @@ async function noticiaDesdeSupabase(cfg, slug) {
     portada: urlPublica(cfg, n.portada_path),
     portada_alt: n.portada_alt || "",
     campeonato: n.campeonato ? n.campeonato.nombre : "",
+    campeonatoId: n.campeonato_id || null,
+    campeonatoSlug: n.campeonato ? n.campeonato.slug : "",
     categoria: n.categoria ? n.categoria.nombre : "",
     partido: p ? p.equipo_local + (p.goles_local != null && p.goles_visitante != null ? " " + p.goles_local + "-" + p.goles_visitante + " " : " vs ") + p.equipo_visitante : "",
     fecha: (p && p.fecha) || fechaParaguay(n.publicado_en),
@@ -518,6 +556,7 @@ export async function videosPublicos(ctx, cat, limite = 4) {
       titulo: v.es_dia ? "Resumen del día" + (camp ? " · " + camp.nombre : "") : v.titulo,
       categoria: v.es_dia ? "Resumen del día" : [camp && camp.nombre, categ && categ.nombre].filter(Boolean).join(" · ") || "Video",
       campeonato: camp ? camp.nombre : "",
+      campeonatoId: v.campeonato_id || null,
       fecha: v.fecha || ""
     };
   });
@@ -529,12 +568,13 @@ export async function videosPublicos(ctx, cat, limite = 4) {
    ========================================================= */
 const COLUMNAS_LISTA_NOTICIA = "slug,titulo,descripcion,portada_path,portada_alt,publicado_en,campeonato:campeonatos(nombre)";
 
-export async function listarNoticias(ctx, { limite = 9, offset = 0, excluir = null } = {}) {
+export async function listarNoticias(ctx, { limite = 9, offset = 0, excluir = null, campeonatoId = null } = {}) {
   const cfg = configSupabase(ctx.env);
   if (!cfg) return { items: [], total: 0 };
   const h = Object.assign({ Prefer: "count=exact" }, cabeceras(cfg.clave));
   const r = await fetch(cfg.url + "/rest/v1/noticias?select=" + encodeURIComponent(COLUMNAS_LISTA_NOTICIA) +
     (excluir ? "&slug=neq." + encodeURIComponent(excluir) : "") +
+    (campeonatoId && esUuid(campeonatoId) ? "&campeonato_id=eq." + campeonatoId : "") +
     "&order=publicado_en.desc.nullslast,id.desc&limit=" + Math.min(Math.max(limite, 1), 50) + "&offset=" + Math.max(offset, 0), { headers: h });
   if (!r.ok) throw new Error("Supabase respondió " + r.status + " en noticias");
   const total = Number((r.headers.get("content-range") || "").split("/")[1]) || 0;

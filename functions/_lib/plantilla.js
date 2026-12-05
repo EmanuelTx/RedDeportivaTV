@@ -18,6 +18,18 @@ const IMAGEN_POR_DEFECTO = "/assets/img/fotos/futbol-duelo-1600.jpg";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const TIPOS = { partido: "Partido", jornada: "Jornada", campeonato: "Campeonato", evento: "Evento", pendiente: "Cobertura" };
 
+/* Estadísticas: Cloudflare Web Analytics (gratis, sin cookies, sin datos
+   personales). Solo se activa si existe la variable CF_ANALYTICS_TOKEN en
+   Cloudflare Pages y solo en la web oficial: nunca en versiones de prueba,
+   en la computadora local ni en el panel. */
+export function balizaAnaliticas(ctx) {
+  const token = ctx && ctx.env && String(ctx.env.CF_ANALYTICS_TOKEN || "").trim();
+  if (!token || !/^[a-f0-9]{32}$/i.test(token)) return "";
+  const host = new URL(ctx.request.url).hostname;
+  if (host.endsWith(".pages.dev") || host === "localhost" || host === "127.0.0.1") return "";
+  return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
+}
+
 export function esc(valor) {
   return String(valor == null ? "" : valor)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -72,13 +84,17 @@ function bloqueJsonLd(datos) {
   return '<script type="application/ld+json">' + JSON.stringify(datos).replace(/</g, "\\u003c") + "</script>";
 }
 
-function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [] }) {
+function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [], og = null }) {
   const url = new URL(ctx.request.url);
   const origen = url.origin;
   const canon = canonica || origen + url.pathname;
   const tituloCompleto = titulo ? titulo + " | " + SITIO : SITIO;
   const desc = recortar(descripcion, 200);
   const img = absoluta(imagen, origen);
+  // og: datos propios para compartir (p. ej. una foto suelta de una cobertura:
+  // misma página canónica, pero la vista previa muestra ESA foto).
+  const ogTitulo = (og && og.titulo) || titulo || SITIO;
+  const ogUrl = (og && og.url) || canon;
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -88,19 +104,26 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <title>${esc(tituloCompleto)}</title>
   <meta name="description" content="${esc(desc)}">
   <meta name="theme-color" content="#0a0a0a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/iconos/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="RedDeportivaTV">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   ${noindex ? '<meta name="robots" content="noindex, nofollow">' : ""}
   <link rel="canonical" href="${esc(canon)}">
 
   <meta property="og:site_name" content="${SITIO}">
   <meta property="og:locale" content="es_PY">
   <meta property="og:type" content="${esc(tipo)}">
-  <meta property="og:title" content="${esc(titulo || SITIO)}">
+  <meta property="og:title" content="${esc(ogTitulo)}">
   <meta property="og:description" content="${esc(desc)}">
-  <meta property="og:url" content="${esc(canon)}">
-  <meta property="og:image" content="${esc(img)}">
+  <meta property="og:url" content="${esc(ogUrl)}">
+  <meta property="og:image" content="${esc(img)}">${og && og.ancho && og.alto ? `
+  <meta property="og:image:width" content="${esc(og.ancho)}">
+  <meta property="og:image:height" content="${esc(og.alto)}">` : ""}
   <meta property="og:image:alt" content="${esc(imagenAlt || titulo || SITIO)}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${esc(titulo || SITIO)}">
+  <meta name="twitter:title" content="${esc(ogTitulo)}">
   <meta name="twitter:description" content="${esc(desc)}">
   <meta name="twitter:image" content="${esc(img)}">
   ${noindex ? "" : bloqueJsonLd(jsonLd)}
@@ -164,6 +187,7 @@ ${cuerpo}
   <script src="/js/publicacion.js"></script>
   <script src="/js/coberturas.js"></script>
 ${extraJs.map((s) => `  <script src="${esc(s)}"></script>`).join("\n")}
+  ${balizaAnaliticas(ctx)}
 </body>
 </html>`;
 
@@ -346,11 +370,16 @@ export function paginaCobertura(ctx, c) {
   else if (c.estadoVideo === "no_aplica") video = avisoContenido(c.dia ? AVISO_VIDEO_DIA[c.dia.estadoVideo] : null, "video");
   else video = avisoContenido(AVISO_VIDEO[c.estadoVideo], "video");
 
+  // ?foto=N: enlace directo a una foto (al compartirla se ve esa foto en la vista previa)
+  const nFoto = Number(new URL(ctx.request.url).searchParams.get("foto")) || 0;
+  const fotoCompartida = c.fotosDisponibles && nFoto >= 1 && nFoto <= c.fotos.length ? c.fotos[nFoto - 1] : null;
+
   const galeria = c.fotosDisponibles && c.fotos.length
     ? `<section class="cob-galeria" aria-label="Fotografías">
         <h2 class="cob-subtitulo">Fotografías <span>(${c.fotos.length})</span></h2>
-        <div class="gallery__grid pub__galeria" id="albumGrid">${c.fotos.map((f, i) => `
-          <figure class="gallery__item${i === 0 ? " gallery__item--wide" : ""}">
+        <p class="cob-galeria__ayuda">Tocá una foto para verla grande y pasar a la siguiente.</p>
+        <div class="gallery__grid pub__galeria" id="albumGrid" data-enlaces="1"${c.descargaPermitida ? ' data-descarga="1"' : ""} data-titulo="${esc(c.titulo)}">${c.fotos.map((f, i) => `
+          <figure class="gallery__item${i === 0 ? " gallery__item--wide" : ""}" id="foto-${i + 1}">
             <button class="gallery__btn" type="button" data-src="${esc(f.src)}" data-caption="${esc(f.descripcion || "")}" aria-label="Ampliar foto ${i + 1}: ${esc(f.alt || c.titulo)}">
               <img src="${esc(i === 0 ? f.src : f.mini || f.src)}" alt="${esc(f.alt || c.titulo)}" loading="${i < 3 ? "eager" : "lazy"}" decoding="async"${f.ancho && f.alto ? ` width="${esc(f.ancho)}" height="${esc(f.alto)}"` : ""}>
             </button>
@@ -377,8 +406,14 @@ export function paginaCobertura(ctx, c) {
   return documento({
     ctx, titulo: c.titulo,
     descripcion: c.descripcion || [TIPOS[c.tipo], c.campeonato && c.campeonato.nombre, c.categoria && c.categoria.nombre, c.jornada && c.jornada.nombre, fechaLegible(c.fecha)].filter(Boolean).join(" · "),
-    imagen: c.portada, imagenAlt: c.portada_alt, tipo: "article", cuerpo,
-    noindex: esPrueba(ctx, c), estado: 200, extraJs: ["/js/cobertura.js"]
+    imagen: fotoCompartida ? fotoCompartida.src : c.portada,
+    imagenAlt: fotoCompartida ? fotoCompartida.alt || c.titulo : c.portada_alt, tipo: "article", cuerpo,
+    noindex: esPrueba(ctx, c), estado: 200, extraJs: ["/js/cobertura.js"],
+    og: fotoCompartida ? {
+      titulo: "Foto " + nFoto + " de " + c.fotos.length + " · " + c.titulo,
+      url: new URL(ctx.request.url).origin + "/coberturas/" + c.slug + "?foto=" + nFoto,
+      ancho: fotoCompartida.ancho, alto: fotoCompartida.alto
+    } : null
   });
 }
 
@@ -595,7 +630,7 @@ export function paginaJornada(ctx, d) {
 /* ---------- Campeonato / categoría ---------- */
 
 export function paginaCampeonato(ctx, d) {
-  const { campeonato, categoria, categorias, jornadas, recientes } = d;
+  const { campeonato, categoria, categorias, jornadas, recientes, noticias = [], videos = [] } = d;
   const pasos = [{ texto: "Inicio", url: "/" }, { texto: "Coberturas", url: "/coberturas" }];
   pasos.push(categoria ? { texto: campeonato.nombre, url: rutaCampeonato(campeonato) } : { texto: campeonato.nombre });
   if (categoria) pasos.push({ texto: categoria.nombre });
@@ -613,18 +648,35 @@ export function paginaCampeonato(ctx, d) {
     }).join("");
   })();
 
+  // Buscador propio: busca solo dentro de este campeonato (o categoría)
+  const buscadorPropio = `
+      <form class="buscador buscador--compacto buscador--campeonato" action="/coberturas" method="get" role="search">
+        <input type="hidden" name="campeonato" value="${esc(campeonato.slug)}">
+        ${categoria ? `<input type="hidden" name="categoria" value="${esc(categoria.slug)}">` : ""}
+        <label class="buscador__etiqueta" for="qCamp">Buscá fotos de ${esc(titulo)}</label>
+        <div class="buscador__fila">
+          <input class="buscador__campo" id="qCamp" name="q" type="search" placeholder="Equipo, fecha o jornada…" autocomplete="off" enterkeyhint="search">
+          <button class="btn btn--primary buscador__boton" type="submit">Buscar</button>
+        </div>
+      </form>`;
+
   const cuerpo = `
-    <section class="container pub__articulo pub__articulo--ancho">
+    <section class="container pub__articulo pub__articulo--ancho campeonato">
       ${migas(pasos)}
       <p class="eyebrow">${categoria ? "Categoría" : "Campeonato"}</p>
       <h1 class="pub__titulo">${esc(titulo)}</h1>
       ${campeonato.temporada ? `<p class="pub__meta">Temporada ${esc(campeonato.temporada)}</p>` : ""}
       ${!categoria && campeonato.descripcion ? `<p class="pub__bajada">${esc(campeonato.descripcion)}</p>` : ""}
+      ${buscadorPropio}
       ${!categoria && categorias.length ? `<h2 class="cob-subtitulo">Categorías</h2><ul class="chips">${categorias.map((k) => `<li><a href="${esc(rutaCategoria(campeonato, k))}">${esc(k.nombre)}</a></li>`).join("")}</ul>` : ""}
-      ${bloquesJornadas}
       <h2 class="cob-subtitulo">Últimas coberturas</h2>
-      ${recientes.items.length ? `<div class="tarjetas">${recientes.items.map((t) => tarjeta(t)).join("")}</div>` : `<p class="pub__vacio">Todavía no hay coberturas publicadas.</p>`}
+      ${recientes.items.length ? `<div class="tarjetas">${recientes.items.map((t, i) => tarjeta(t, { cargaInmediata: i < 3 })).join("")}</div>` : `<p class="pub__vacio">Todavía no hay coberturas publicadas.</p>`}
       ${recientes.total > recientes.items.length ? `<p class="ver-mas"><a class="btn btn--ghost" href="${esc(filtro)}">Ver las ${esc(recientes.total)} coberturas</a></p>` : ""}
+      ${noticias.length ? `<h2 class="cob-subtitulo">Noticias de ${esc(campeonato.nombre)}</h2>
+      <div class="noticias">${noticias.map((n) => tarjetaNoticia(n)).join("")}</div>` : ""}
+      ${videos.length ? `<h2 class="cob-subtitulo">Videos</h2>
+      <div class="tarjetas tarjetas--videos">${videos.map((v) => tarjetaVideo({ video: v.id, ruta: v.ruta, titulo: v.titulo, campeonato: v.categoria, fecha: v.fecha })).join("")}</div>` : ""}
+      ${bloquesJornadas}
     </section>`;
   return documento({ ctx, titulo, descripcion: "Fotos y videos de " + titulo + " en La Red Deportiva TV, Ciudad del Este.", tipo: "website", cuerpo, noindex: esPrueba(ctx), estado: 200 });
 }
@@ -647,19 +699,27 @@ export function paginaNoticia(ctx, n) {
       <h1 class="pub__titulo">${esc(n.titulo)}</h1>
       ${meta ? `<p class="pub__meta">${meta}</p>` : ""}
       ${n.descripcion ? `<p class="pub__bajada">${esc(n.descripcion)}</p>` : ""}
-      ${n.portada ? `<figure class="pub__portada"><img src="${esc(n.portada)}" alt="${esc(n.portada_alt || n.titulo)}"></figure>` : ""}
+      ${botonesCompartir(n.titulo)}
+      ${n.portada ? `<figure class="pub__portada"><img src="${esc(n.portada)}" alt="${esc(n.portada_alt || n.titulo)}" fetchpriority="high"></figure>` : ""}
       <div class="pub__contenido">
 ${parrafos(n.contenido)}
       </div>
       ${botonesCompartir(n.titulo)}
     </article>
+    ${n.coberturas && n.coberturas.length ? `<section class="container pub__articulo pub__articulo--ancho" aria-label="Coberturas de ${esc(n.campeonato)}">
+      <h2 class="cob-subtitulo">Fotos de ${esc(n.campeonato)}</h2>
+      <div class="tarjetas">${n.coberturas.map((t) => tarjeta(t)).join("")}</div>
+      ${n.campeonatoSlug ? `<p class="ver-mas"><a class="link-arrow" href="/campeonatos/${esc(n.campeonatoSlug)}">Todo sobre ${esc(n.campeonato)}</a></p>` : ""}
+    </section>` : ""}
     ${n.mas && n.mas.length ? `<section class="container pub__articulo pub__articulo--ancho noticias-mas" aria-label="Más noticias">
-      <h2 class="cob-subtitulo">Más noticias</h2>
+      <h2 class="cob-subtitulo">${n.masDelCampeonato ? "Más noticias de " + esc(n.campeonato) : "Más noticias"}</h2>
       <div class="noticias">${n.mas.map((m) => tarjetaNoticia(m)).join("")}</div>
       <p class="ver-mas"><a class="link-arrow" href="/noticias">Ver todas las noticias</a></p>
     </section>` : ""}`;
   return documento({
-    ctx, titulo: n.titulo, descripcion: n.descripcion || n.contenido, imagen: n.portada,
+    ctx, titulo: n.titulo, descripcion: n.descripcion || n.contenido,
+    // Sin foto propia: una foto de su campeonato (nunca el logo genérico si hay otra opción)
+    imagen: n.portada || (n.coberturas && n.coberturas[0] && n.coberturas[0].imagenAlternativa) || null,
     imagenAlt: n.portada_alt, tipo: "article", cuerpo, noindex: esPrueba(ctx, n), estado: 200, extraJs: ["/js/cobertura.js"],
     jsonLd: {
       "@context": "https://schema.org",

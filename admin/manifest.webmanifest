@@ -1,0 +1,17 @@
+{
+  "id": "/admin/",
+  "name": "Panel RedDeportivaTV",
+  "short_name": "Panel RDTV",
+  "description": "Panel para publicar fotos, noticias y transmisiones de RedDeportivaTV.",
+  "lang": "es-PY",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/assets/img/iconos/panel-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/iconos/panel-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/img/iconos/panel-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

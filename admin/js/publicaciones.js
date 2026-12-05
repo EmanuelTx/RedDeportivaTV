@@ -191,6 +191,7 @@ async function editor(main, tipo, id) {
     await conBoton(ev.target, async () => {
       const nuevo = !reg.id;
       await guardar();
+      borrarLocal();
       aviso("Guardado.");
       if (nuevo) location.replace("#/" + tipo + "/" + reg.id);
       else await recargarEditor();
@@ -205,6 +206,7 @@ async function editor(main, tipo, id) {
     await conBoton(ev.target, async () => {
       const nuevo = !reg.id;
       await guardar();
+      borrarLocal();
       await F.publicar(app.sb, tipo, reg.id, { alProgresar: progreso("Publicando: moviendo") });
       aviso("¡Publicad" + (esAlbum ? "o" : "a") + "! Ya se ve en la web.");
       if (nuevo) location.replace("#/" + tipo + "/" + reg.id);
@@ -269,11 +271,12 @@ async function editor(main, tipo, id) {
 
   /* ---- Formulario ---- */
   const form = h("form", { class: "form form--ancho", onsubmit: (ev) => ev.preventDefault() });
+  // Noticias: el campeonato va a la vista (paso 3, opcional); en álbumes sigue en "Más opciones".
   const masDatos = opcional("Más opciones (no hace falta tocarlas)",
     campo("Resumen corto", descripcion, "Se ve al compartir en Facebook y WhatsApp. Si lo dejás vacío, se usa el comienzo del texto."),
     h("div", { class: "form__fila" },
       fecha ? campo("Fecha", fecha) : null,
-      campo("Campeonato", campeonato),
+      esAlbum ? campo("Campeonato", campeonato) : null,
       campo("Categoría", categoria),
       campo("Partido", partido)),
     campo("Dirección en la web", slug, slugBloqueado
@@ -317,6 +320,45 @@ async function editor(main, tipo, id) {
         opcional("Describir la foto (opcional)", campo("¿Qué se ve en la foto?", portadaAlt, "Ayuda a personas ciegas y a Google."))));
   }
 
+  const zonaCampeonato = esAlbum ? null : paso(3, "¿De qué campeonato es?",
+    "Opcional. Si elegís uno, la noticia también aparece en la página de ese campeonato.",
+    campo("Campeonato", campeonato));
+
+  /* ---- Texto guardado en este aparato (por si se corta internet o se cierra la página) ---- */
+  const claveLocal = "rdtv-texto-" + tipo + "-" + (reg.id || "nueva");
+  const textoLocal = (() => { try { return JSON.parse(localStorage.getItem(claveLocal) || "null"); } catch (_) { return null; } })();
+  const guardarLocal = () => {
+    if (esAlbum) return;
+    try {
+      if (!titulo.value.trim() && !contenido.value.trim()) { localStorage.removeItem(claveLocal); return; }
+      localStorage.setItem(claveLocal, JSON.stringify({ titulo: titulo.value, contenido: contenido.value, descripcion: descripcion.value, t: Date.now() }));
+    } catch (_) { /* sin espacio o modo privado: se sigue sin copia local */ }
+  };
+  const borrarLocal = () => { try { localStorage.removeItem(claveLocal); localStorage.removeItem("rdtv-texto-" + tipo + "-nueva"); } catch (_) {} };
+  let temporizadorLocal = null;
+  if (!esAlbum) [titulo, contenido, descripcion].forEach((c) => c.addEventListener("input", () => {
+    clearTimeout(temporizadorLocal);
+    temporizadorLocal = setTimeout(guardarLocal, 800);
+  }));
+  const hayTextoPerdido = !esAlbum && textoLocal &&
+    (textoLocal.titulo !== titulo.value || textoLocal.contenido !== contenido.value) &&
+    (!reg.actualizado_en || textoLocal.t > Date.parse(reg.actualizado_en));
+  const avisoRecuperar = hayTextoPerdido
+    ? h("div", { class: "alerta alerta--info", role: "status" },
+        h("strong", { text: "Hay un texto sin guardar de " + new Date(textoLocal.t).toLocaleString("es-PY", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + "." }),
+        " Quedó en este aparato antes de que se cerrara la página o se cortara internet.",
+        h("div", { class: "acciones" },
+          boton("Recuperar el texto", (ev) => {
+            titulo.value = textoLocal.titulo || "";
+            contenido.value = textoLocal.contenido || "";
+            descripcion.value = textoLocal.descripcion || "";
+            titulo.dispatchEvent(new Event("input"));
+            ev.target.closest(".alerta").remove();
+            aviso("Texto recuperado. Tocá «Guardar» para no perderlo.");
+          }, "btn--primary"),
+          boton("Descartar", (ev) => { borrarLocal(); ev.target.closest(".alerta").remove(); }, "btn--sec")))
+    : null;
+
   /* ---- Barra de acciones ---- */
   const pendiente = ["publicando", "despublicando"].includes(reg.estado);
   const esBorrador = reg.estado === "borrador";
@@ -347,11 +389,13 @@ async function editor(main, tipo, id) {
         : "Está en la web. Si cambiás algo, tocá «Guardar cambios»."
     }),
     alerta,
+    avisoRecuperar,
     barra,
     otras,
     estadoLinea,
     form,
     zonaPortada,
+    zonaCampeonato,
     esAlbum ? seccionFotos() : null,
     h("section", { class: "paso" }, masDatos),
     reg.id ? zonaPeligro("¿La cargaste por error? Podés eliminar " + N.art + " " + N.singular + ". No se puede deshacer.", boton("Eliminar " + N.singular, accionBorrar, "btn--peligro")) : null);

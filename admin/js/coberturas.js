@@ -249,6 +249,7 @@ async function editor(main, id) {
   const fecha = h("input", { type: "date" });
   const notaFecha = h("small", { class: "campo__ayuda" });
   const visible = h("input", { type: "checkbox", checked: Boolean(reg.visible) });
+  const descarga = h("input", { type: "checkbox", checked: Boolean(reg.descarga_permitida) });
   const estFotos = opciones(h("select"), Object.entries(EST_FOTOS).map(([v, t]) => ({ valor: v, texto: t })), { vacio: null, valor: reg.estado_fotos });
   const estVideo = opciones(h("select"), Object.entries(EST_VIDEO).map(([v, t]) => ({ valor: v, texto: t })), { vacio: null, valor: reg.estado_video });
   estVideo.addEventListener("change", () => { videoElegido = true; });
@@ -383,6 +384,8 @@ async function editor(main, id) {
       slug: slug.value.trim() || slugify(titulo.value),
       descripcion: descripcion.value.trim() || null,
       visible: visible.checked,
+      // Solo se envía si la base ya tiene la columna (migración M5) o si se marcó.
+      ...("descarga_permitida" in reg || descarga.checked ? { descarga_permitida: descarga.checked } : {}),
       estado_fotos: estFotos.value,
       estado_video: estVideo.value,
       youtube_id: idYoutube(videoUrl.value),
@@ -561,7 +564,10 @@ async function editor(main, id) {
       campo("📷 Fotos", estFotos, "Pendientes → En preparación → Disponibles. «No tendrá fotos»: la web no las anuncia."),
       campo("▶ Video propio de este partido", estVideo, "Solo si se hizo un video aparte de este partido. El resumen general del día se carga en «Coberturas del día».")),
     avisoDia,
-    campo("Enlace del video resumen (YouTube)", videoUrl), videoVista, videoNota);
+    campo("Enlace del video resumen (YouTube)", videoUrl), videoVista, videoNota,
+    h("label", { class: "campo campo--check" }, descarga,
+      h("span", { text: "Permitir que los visitantes descarguen las fotos" })),
+    h("p", { class: "nota", text: "Apagado: solo pueden verlas y compartirlas. Encendido: aparece «Descargar» al ampliar una foto (se descarga la versión de la web, nunca el original)." }));
 
   const fechas = reg.id ? h("p", { class: "nota fechas-registro" },
     "Creada: " + fechaHora(reg.creado_en) +
