@@ -113,11 +113,18 @@ async function guardarClaveNueva(ev) {
     }
     $("nuevaClave1").value = $("nuevaClave2").value = "";
     try { sessionStorage.removeItem("rdtv-recuperando"); } catch (_) {}
-    // Cerrar cualquier otra sesión abierta con la contraseña anterior (otro celular, otra computadora)
-    await app.sb.auth.signOut({ scope: "others" }).catch(() => {});
-    const { data } = await app.sb.auth.getSession();
+    const { data: u } = await app.sb.auth.getUser();
+    const correo = u && u.user && u.user.email;
+    // Cerrar TODAS las sesiones (incluida esta de recuperación): las demás dejan de poder
+    // renovarse; un acceso ya emitido sigue valiendo hasta que vence (máximo 1 hora).
+    app.cambiandoClave = true;
+    await app.sb.auth.signOut({ scope: "global" }).catch(() => {});
+    // Entrar de nuevo con la contraseña nueva: solo una sesión con contraseña tiene permisos de admin.
+    const r = correo ? await app.sb.auth.signInWithPassword({ email: correo, password: a }) : { error: true };
+    app.cambiandoClave = false;
+    if (r.error || !r.data.session) { mostrarLogin("Contraseña cambiada. Entrá con la nueva."); return; }
     aviso("Contraseña nueva guardada.");
-    if (data.session) await entrar(data.session); else mostrarLogin("Contraseña cambiada. Entrá con la nueva.");
+    await entrar(r.data.session);
   }, "Guardando…");
 }
 
@@ -138,7 +145,18 @@ async function verificarAdmin(usuario) {
   return data;
 }
 
+/* ¿La sesión se inició con contraseña? (lista «amr» del token firmado por Supabase).
+   Una sesión abierta con el enlace de recuperación NO: solo sirve para elegir la
+   contraseña nueva. La base de datos aplica la misma regla (private.es_admin). */
+function sesionConClave(sesion) {
+  try {
+    const datos = JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Array.isArray(datos.amr) && datos.amr.some((m) => m && m.method === "password");
+  } catch (_) { return false; }
+}
+
 async function entrar(sesion) {
+  if (!sesionConClave(sesion)) { pantalla("nuevaClave"); $("nuevaClave1").focus(); return; }
   const admin = await verificarAdmin(sesion.user);
   if (!admin) {
     await app.sb.auth.signOut({ scope: "local" });
@@ -246,7 +264,7 @@ function vistaCuenta(main) {
         h("li", {}, h("strong", { text: "Android (Chrome): " }), "tocá el menú ⋮ (arriba a la derecha) → «Agregar a la pantalla principal» o «Instalar aplicación»."))),
     h("section", { class: "zona-peligro" },
       h("h2", { text: "Seguridad" }),
-      h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados."),
+      h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados. Este dispositivo se cierra al instante; en los demás, el acceso se corta como máximo en una hora."),
       boton("Cerrar sesión en todos los dispositivos", (ev) => conBoton(ev.target, async () => {
         borrarTextosLocales();
         await app.sb.auth.signOut({ scope: "global" });
@@ -269,7 +287,7 @@ async function iniciar() {
   });
 
   app.sb.auth.onAuthStateChange((evento) => {
-    if (evento === "SIGNED_OUT") {
+    if (evento === "SIGNED_OUT" && !app.cambiandoClave) {
       app.usuario = null;
       mostrarLogin("Sesión cerrada.");
     }

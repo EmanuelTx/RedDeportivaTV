@@ -159,8 +159,13 @@ async function editor(main, tipo, id) {
     const datos = datosFormulario();
     if (!datos.slug) throw new Error("Escribí un título.");
     if (reg.id) {
-      const { data, error } = await app.sb.from(tipo).update(datos).eq("id", reg.id).select("*").single();
+      let consulta = app.sb.from(tipo).update(datos).eq("id", reg.id);
+      // Noticias: si se guardó desde otro aparato mientras se editaba acá (misma cuenta
+      // usada por dos personas), no pisar esa versión sin avisar.
+      if (!esAlbum && reg.actualizado_en) consulta = consulta.eq("actualizado_en", reg.actualizado_en);
+      const { data, error } = await consulta.select("*").maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error("Esta noticia se guardó desde otro aparato mientras la editabas. Tu texto quedó guardado en este aparato: recargá la página y vas a poder elegir cuál queda.");
       reg = data;
     } else {
       const { data, error } = await app.sb.from(tipo).insert(datos).select("*").single();
@@ -339,7 +344,7 @@ async function editor(main, tipo, id) {
     if (esAlbum) return;
     try {
       if (!titulo.value.trim() && !contenido.value.trim()) { localStorage.removeItem(claveLocal); return; }
-      localStorage.setItem(claveLocal, JSON.stringify({ titulo: titulo.value, contenido: contenido.value, descripcion: descripcion.value, t: Date.now() }));
+      localStorage.setItem(claveLocal, JSON.stringify({ titulo: titulo.value, contenido: contenido.value, descripcion: descripcion.value, t: Date.now(), base: reg.actualizado_en || null }));
     } catch (_) { /* sin espacio o modo privado: se sigue sin copia local */ }
   };
   const borrarLocal = () => { try { localStorage.removeItem(claveLocal); localStorage.removeItem(prefijoLocal + "nueva"); } catch (_) {} };
@@ -350,11 +355,14 @@ async function editor(main, tipo, id) {
   }));
   const hayTextoPerdido = !esAlbum && textoLocal &&
     (textoLocal.titulo !== titulo.value || textoLocal.contenido !== contenido.value) &&
-    (!reg.actualizado_en || textoLocal.t > Date.parse(reg.actualizado_en));
+    (!reg.actualizado_en || textoLocal.base === reg.actualizado_en || textoLocal.t > Date.parse(reg.actualizado_en));
+  // ¿Se guardó una versión más nueva desde otro aparato después de esta copia?
+  const cambioEnOtroAparato = hayTextoPerdido && !!reg.actualizado_en && "base" in textoLocal && textoLocal.base !== reg.actualizado_en;
   const avisoRecuperar = hayTextoPerdido
     ? h("div", { class: "alerta alerta--info", role: "status" },
         h("strong", { text: "Hay un texto sin guardar de " + new Date(textoLocal.t).toLocaleString("es-PY", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + "." }),
         " Quedó en este aparato antes de que se cerrara la página o se cortara internet.",
+        cambioEnOtroAparato ? h("p", { text: "Ojo: después se guardó otra versión desde otro aparato (la que ves abajo). Si recuperás este texto y guardás, reemplaza esa versión." }) : null,
         h("div", { class: "acciones" },
           boton("Recuperar el texto", (ev) => {
             titulo.value = textoLocal.titulo || "";

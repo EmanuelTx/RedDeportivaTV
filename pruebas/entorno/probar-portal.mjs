@@ -127,6 +127,60 @@ for (const movil of [true, false]) {
     ok("cobertura: opción «Permitir descargar» presente", true);
   }
 
+  // Misma cuenta en dos aparatos editando la misma noticia (borrador de prueba, se borra al final)
+  if (quiere("dosaparatos")) {
+    const campoTitulo = "input[placeholder='Título de la noticia']";
+    await iniciarSesionAdmin(p, s.contexto);
+    const marca = "zz dos aparatos " + Date.now();
+    await p.goto(BASE + "/admin/#/noticias/nuevo");
+    await p.waitForSelector(".paso");
+    await p.fill(campoTitulo, marca);
+    await p.fill("textarea", "Texto de prueba.");
+    await p.click(".barra-acciones button >> nth=0");
+    await p.waitForFunction(() => /#\/noticias\/[0-9a-f-]{36}/.test(location.hash), null, { timeout: 20000 }).catch(async (e) => {
+      console.log("AVISOS:", await p.locator("#avisos").textContent(), "HASH:", await p.evaluate(() => location.hash),
+        "INVALID:", await p.evaluate(() => [...document.querySelectorAll(":invalid")].map((x) => x.name || x.placeholder || x.tagName).join(",")));
+      throw e;
+    });
+    const ruta = await p.evaluate(() => location.hash);
+    await p.waitForSelector(".paso");
+    // Aparato B: otra ventana con su propia sesión de la misma cuenta
+    const sB = await abrir({ movil: !movil });
+    const b = await sB.contexto.newPage();
+    b.on("pageerror", (e) => errores.push("B: " + e.message));
+    await iniciarSesionAdmin(b, sB.contexto, { forzar: true });
+    await b.goto(BASE + "/admin/" + ruta);
+    await b.waitForSelector(".paso");
+    await b.fill(campoTitulo, marca + " (versión B)");
+    await b.click(".barra-acciones button >> nth=0");
+    await b.waitForSelector(".aviso--ok");
+    // Aparato A, que tenía la noticia abierta desde antes, guarda encima
+    await p.fill(campoTitulo, marca + " (versión A)");
+    await p.waitForTimeout(1200);
+    await p.click(".barra-acciones button >> nth=0");
+    const aviso = await p.waitForSelector(".aviso--error", { timeout: 15000 }).then((e) => e.textContent()).catch(() => "");
+    ok("dos aparatos: no pisa sin avisar la versión guardada en el otro", /otro aparato/.test(aviso), aviso);
+    await p.reload();
+    await p.waitForSelector(".paso");
+    ok("dos aparatos: la página muestra la versión de B", (await p.inputValue(campoTitulo)).endsWith("(versión B)"));
+    const alerta = await p.locator(".alerta--info").textContent().catch(() => "");
+    ok("dos aparatos: ofrece recuperar el texto de A con advertencia", /Ojo: después se guardó otra versión/.test(alerta), alerta.slice(0, 80));
+    await p.screenshot({ path: path.join(CAPTURAS, etiqueta + "-dos-aparatos.png") });
+    await p.click("text=Recuperar el texto");
+    await p.click(".barra-acciones button >> nth=0");
+    await p.waitForSelector(".aviso--ok", { timeout: 15000 });
+    ok("dos aparatos: tras elegir, guarda la versión de A", (await p.inputValue(campoTitulo)).endsWith("(versión A)"));
+    // B (sin recargar) intenta guardar: ahora es B quien recibe el aviso
+    await b.fill("textarea", "Cambio tardío de B.");
+    await b.click(".barra-acciones button >> nth=0");
+    const avisoB = await b.waitForSelector(".aviso--error", { timeout: 15000 }).then((e) => e.textContent()).catch(() => "");
+    ok("dos aparatos: B también recibe el aviso", /otro aparato/.test(avisoB), avisoB || (await b.locator("#avisos").textContent()));
+    await sB.cerrar();
+    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("rdtv-texto-")).forEach((k) => localStorage.removeItem(k)));
+    const { execFileSync } = await import("node:child_process");
+    execFileSync(process.execPath, ["ejecutar-sql.mjs", "--sql", "delete from public.noticias where titulo like 'zz dos aparatos %' and estado = 'borrador'"], { stdio: "ignore" });
+  }
+
   if (quiere("recuperar")) {
     const s2 = await abrir({ movil });
     const q = await s2.contexto.newPage();
