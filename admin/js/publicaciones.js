@@ -325,8 +325,16 @@ async function editor(main, tipo, id) {
     campo("Campeonato", campeonato));
 
   /* ---- Texto guardado en este aparato (por si se corta internet o se cierra la página) ---- */
-  const claveLocal = "rdtv-texto-" + tipo + "-" + (reg.id || "nueva");
-  const textoLocal = (() => { try { return JSON.parse(localStorage.getItem(claveLocal) || "null"); } catch (_) { return null; } })();
+  // Copia local por usuario: otra persona que entre al panel en este aparato no la ve,
+  // y «Salir» la borra (ver app.js). Las copias de más de 7 días se descartan.
+  const prefijoLocal = "rdtv-texto-" + app.usuario.id + "-" + tipo + "-";
+  const claveLocal = prefijoLocal + (reg.id || "nueva");
+  const textoLocal = (() => {
+    try {
+      const t = JSON.parse(localStorage.getItem(claveLocal) || "null");
+      return t && Date.now() - t.t < 7 * 86400000 ? t : null;
+    } catch (_) { return null; }
+  })();
   const guardarLocal = () => {
     if (esAlbum) return;
     try {
@@ -334,7 +342,7 @@ async function editor(main, tipo, id) {
       localStorage.setItem(claveLocal, JSON.stringify({ titulo: titulo.value, contenido: contenido.value, descripcion: descripcion.value, t: Date.now() }));
     } catch (_) { /* sin espacio o modo privado: se sigue sin copia local */ }
   };
-  const borrarLocal = () => { try { localStorage.removeItem(claveLocal); localStorage.removeItem("rdtv-texto-" + tipo + "-nueva"); } catch (_) {} };
+  const borrarLocal = () => { try { localStorage.removeItem(claveLocal); localStorage.removeItem(prefijoLocal + "nueva"); } catch (_) {} };
   let temporizadorLocal = null;
   if (!esAlbum) [titulo, contenido, descripcion].forEach((c) => c.addEventListener("input", () => {
     clearTimeout(temporizadorLocal);

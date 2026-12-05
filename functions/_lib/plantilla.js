@@ -18,18 +18,6 @@ const IMAGEN_POR_DEFECTO = "/assets/img/fotos/futbol-duelo-1600.jpg";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const TIPOS = { partido: "Partido", jornada: "Jornada", campeonato: "Campeonato", evento: "Evento", pendiente: "Cobertura" };
 
-/* Estadísticas: Cloudflare Web Analytics (gratis, sin cookies, sin datos
-   personales). Solo se activa si existe la variable CF_ANALYTICS_TOKEN en
-   Cloudflare Pages y solo en la web oficial: nunca en versiones de prueba,
-   en la computadora local ni en el panel. */
-export function balizaAnaliticas(ctx) {
-  const token = ctx && ctx.env && String(ctx.env.CF_ANALYTICS_TOKEN || "").trim();
-  if (!token || !/^[a-f0-9]{32}$/i.test(token)) return "";
-  const host = new URL(ctx.request.url).hostname;
-  if (host.endsWith(".pages.dev") || host === "localhost" || host === "127.0.0.1") return "";
-  return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
-}
-
 export function esc(valor) {
   return String(valor == null ? "" : valor)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -187,7 +175,6 @@ ${cuerpo}
   <script src="/js/publicacion.js"></script>
   <script src="/js/coberturas.js"></script>
 ${extraJs.map((s) => `  <script src="${esc(s)}"></script>`).join("\n")}
-  ${balizaAnaliticas(ctx)}
 </body>
 </html>`;
 

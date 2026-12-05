@@ -47,6 +47,14 @@ async function configuracion() {
 
 /* ---------- Pantallas ---------- */
 
+/* Textos de noticias guardados en este aparato (copia por si se corta internet).
+   Se borran al tocar «Salir»; si la sesión vence sola, se conservan para poder recuperarlos. */
+function borrarTextosLocales() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith("rdtv-texto-")).forEach((k) => localStorage.removeItem(k));
+  } catch (_) { /* sin acceso al almacenamiento */ }
+}
+
 function pantalla(cual) {
   for (const id of ["cargando", "login", "recuperar", "nuevaClave", "panel"]) $(id).hidden = cual !== id;
 }
@@ -104,6 +112,9 @@ async function guardarClaveNueva(ev) {
       return;
     }
     $("nuevaClave1").value = $("nuevaClave2").value = "";
+    try { sessionStorage.removeItem("rdtv-recuperando"); } catch (_) {}
+    // Cerrar cualquier otra sesión abierta con la contraseña anterior (otro celular, otra computadora)
+    await app.sb.auth.signOut({ scope: "others" }).catch(() => {});
     const { data } = await app.sb.auth.getSession();
     aviso("Contraseña nueva guardada.");
     if (data.session) await entrar(data.session); else mostrarLogin("Contraseña cambiada. Entrá con la nueva.");
@@ -237,6 +248,7 @@ function vistaCuenta(main) {
       h("h2", { text: "Seguridad" }),
       h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados."),
       boton("Cerrar sesión en todos los dispositivos", (ev) => conBoton(ev.target, async () => {
+        borrarTextosLocales();
         await app.sb.auth.signOut({ scope: "global" });
       }), "btn--peligro")));
 }
@@ -287,7 +299,7 @@ async function iniciar() {
   $("recuperarVolver").addEventListener("click", () => mostrarLogin());
   $("recuperarForm").addEventListener("submit", pedirEnlace);
   $("nuevaClaveForm").addEventListener("submit", guardarClaveNueva);
-  $("salir").addEventListener("click", () => app.sb.auth.signOut({ scope: "local" }));
+  $("salir").addEventListener("click", () => { borrarTextosLocales(); app.sb.auth.signOut({ scope: "local" }); });
   $("menuBoton").addEventListener("click", () => document.body.classList.toggle("menu-abierto"));
   window.addEventListener("hashchange", navegar);
 
@@ -302,6 +314,8 @@ async function iniciar() {
   if (enlace && enlace.tipo === "recovery" && enlace.access && enlace.refresh) {
     const { error } = await app.sb.auth.setSession({ access_token: enlace.access, refresh_token: enlace.refresh });
     if (error) { mostrarLogin("El enlace venció o ya se usó. Tocá «¿Olvidaste tu contraseña?» para pedir otro."); return; }
+    // Hasta que elija la contraseña nueva, el panel no se abre (aunque recargue la página)
+    try { sessionStorage.setItem("rdtv-recuperando", "1"); } catch (_) {}
     pantalla("nuevaClave");
     $("nuevaClave1").focus();
     return;
@@ -309,7 +323,10 @@ async function iniciar() {
 
   try {
     const { data } = await app.sb.auth.getSession();
-    if (data.session) await entrar(data.session);
+    let recuperando = false;
+    try { recuperando = sessionStorage.getItem("rdtv-recuperando") === "1"; } catch (_) {}
+    if (data.session && recuperando) { pantalla("nuevaClave"); $("nuevaClave1").focus(); }
+    else if (data.session) await entrar(data.session);
     else mostrarLogin();
   } catch (e) {
     mostrarLogin(errorAmigable(e));
