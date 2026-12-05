@@ -176,4 +176,23 @@ if (MODO === "vencido") {
   terminar();
 }
 
-console.log("Uso: node probar-recuperacion.mjs pedir|abrir|vencido [--movil]");
+// «Salir» cuando la sesión ya se cerró desde otro aparato (o al recuperar la contraseña allá)
+if (MODO === "salir") {
+  const { conectar } = await import("./ejecutar-sql.mjs");
+  const s = await abrir({ movil });
+  const p = await s.contexto.newPage();
+  ok("entra con la contraseña de prueba", (await entrar(p, cuenta.clave)) === "panel");
+  const c = await conectar();
+  await c.query("delete from auth.sessions where user_id = (select id from auth.users where email = $1)", [cuenta.usuario]);
+  await c.end();
+  await p.click("#salir");
+  await p.waitForSelector("#login:not([hidden])", { timeout: 15000 }).catch(() => {});
+  ok("«Salir» funciona aunque la sesión ya estaba cerrada en el servidor", await p.locator("#login").isVisible());
+  await p.reload();
+  await p.waitForSelector("#login:not([hidden]), #panel:not([hidden])", { timeout: 15000 });
+  ok("al recargar sigue afuera", await p.locator("#login").isVisible());
+  await s.cerrar();
+  terminar();
+}
+
+console.log("Uso: node probar-recuperacion.mjs pedir|abrir|vencido|salir [--movil]");

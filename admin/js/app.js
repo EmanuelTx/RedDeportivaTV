@@ -155,11 +155,23 @@ function sesionConClave(sesion) {
   } catch (_) { return false; }
 }
 
+/* Cerrar sesión. Si el servidor dice que la sesión ya no existe (se cerró desde otro
+   aparato o al recuperar la contraseña), igual se borra en este aparato. */
+async function cerrarSesion(alcance) {
+  const r = await app.sb.auth.signOut({ scope: alcance }).catch((e) => ({ error: e }));
+  if (r && r.error) {
+    try { localStorage.removeItem("rdtv-admin"); } catch (_) {}
+    await app.sb.auth.signOut({ scope: "local" }).catch(() => {});
+    app.usuario = null;
+    mostrarLogin("Sesión cerrada.");
+  }
+}
+
 async function entrar(sesion) {
   if (!sesionConClave(sesion)) { pantalla("nuevaClave"); $("nuevaClave1").focus(); return; }
   const admin = await verificarAdmin(sesion.user);
   if (!admin) {
-    await app.sb.auth.signOut({ scope: "local" });
+    await cerrarSesion("local");
     mostrarLogin("Esta cuenta no tiene permiso de administrador.");
     return;
   }
@@ -267,7 +279,7 @@ function vistaCuenta(main) {
       h("p", { class: "nota" }, "Si perdiste un celular o usaste una computadora ajena, cerrá la sesión en todos lados. Este dispositivo se cierra al instante; en los demás, el acceso se corta como máximo en una hora."),
       boton("Cerrar sesión en todos los dispositivos", (ev) => conBoton(ev.target, async () => {
         borrarTextosLocales();
-        await app.sb.auth.signOut({ scope: "global" });
+        await cerrarSesion("global");
       }), "btn--peligro")));
 }
 
@@ -317,7 +329,7 @@ async function iniciar() {
   $("recuperarVolver").addEventListener("click", () => mostrarLogin());
   $("recuperarForm").addEventListener("submit", pedirEnlace);
   $("nuevaClaveForm").addEventListener("submit", guardarClaveNueva);
-  $("salir").addEventListener("click", () => { borrarTextosLocales(); app.sb.auth.signOut({ scope: "local" }); });
+  $("salir").addEventListener("click", () => { borrarTextosLocales(); cerrarSesion("local"); });
   $("menuBoton").addEventListener("click", () => document.body.classList.toggle("menu-abierto"));
   window.addEventListener("hashchange", navegar);
 
