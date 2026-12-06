@@ -173,7 +173,7 @@
   /* ---------- Campeonatos ---------- */
   function renderCampeonatos() {
     var grid = $("#champsGrid");
-    if (!grid || !data.campeonatos) return;
+    if (!grid || !data.campeonatos || grid.getAttribute("data-servidor")) return; // ya vino con los campeonatos reales
     grid.innerHTML = data.campeonatos.map(function (c) {
       var enVivo = c.estado === "en-curso";
       return (
