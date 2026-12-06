@@ -120,10 +120,10 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=2026-12-05">
-  <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05">
-  <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05">
-  <link rel="stylesheet" href="/css/visual.css?v=2026-12-05">
+  <link rel="stylesheet" href="/css/styles.css?v=2026-12-05b">
+  <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05b">
+  <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05b">
+  <link rel="stylesheet" href="/css/visual.css?v=2026-12-05b">
   <script>${SCRIPT_TRANSICION}</script>
 </head>
 <body>
@@ -425,7 +425,7 @@ export function formularioBusqueda(f, cat, { compacto = false } = {}) {
         ${f.orden && f.orden !== "fecha" ? `<input type="hidden" name="orden" value="${esc(f.orden)}">` : ""}
         <label class="buscador__etiqueta" for="q">Buscá tus fotos y videos</label>
         <div class="buscador__fila">
-          <input class="buscador__campo" id="q" name="q" type="search" value="${esc(f.q)}" placeholder="Equipo, campeonato, categoría, fecha…" autocomplete="off" enterkeyhint="search">
+          <input class="buscador__campo" id="q" name="q" type="search" value="${esc(f.q)}" placeholder="Buscar fotos…" autocomplete="off" enterkeyhint="search">
           <button class="btn btn--primary buscador__boton" type="submit">Buscar</button>
         </div>
         <p class="buscador__ejemplos">Probá: <a href="/coberturas?q=Área+4+fecha+5">Área 4 fecha 5</a> · <a href="/coberturas?q=Paranaense">Paranaense</a> · <a href="/coberturas?q=Senior">Senior</a> · <a href="/coberturas?q=septiembre+2024">septiembre 2024</a></p>
@@ -643,7 +643,7 @@ export function paginaCampeonato(ctx, d) {
         ${categoria ? `<input type="hidden" name="categoria" value="${esc(categoria.slug)}">` : ""}
         <label class="buscador__etiqueta" for="qCamp">Buscá fotos de ${esc(titulo)}</label>
         <div class="buscador__fila">
-          <input class="buscador__campo" id="qCamp" name="q" type="search" placeholder="Equipo, fecha o jornada…" autocomplete="off" enterkeyhint="search">
+          <input class="buscador__campo" id="qCamp" name="q" type="search" placeholder="Buscar fotos…" autocomplete="off" enterkeyhint="search">
           <button class="btn btn--primary buscador__boton" type="submit">Buscar</button>
         </div>
       </form>`;

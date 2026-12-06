@@ -166,6 +166,11 @@
   .buscador__campo { font-size: max(16px, 1.05rem); padding-right: .5rem; }
   .partido__enlace { align-items: stretch; }
 }
+@media (max-width: 400px) {
+  /* En pantallas angostas el campo necesita todo el ancho: el botón va debajo. */
+  .buscador__fila { flex-direction: column; }
+  .buscador__boton { width: 100%; }
+}
 @media (min-width: 900px) {
   .filtros__panel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
