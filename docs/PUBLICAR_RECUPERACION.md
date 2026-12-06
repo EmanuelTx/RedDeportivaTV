@@ -1,7 +1,11 @@
 # Publicar `portal-profesional` y activar la recuperación de contraseña en producción
 
-Estado al 05/12/2026: todo probado en el proyecto de PRUEBAS. Nada de esto está
-aplicado en producción. Cada paso necesita la autorización del dueño.
+**Hecho el 05/12/2026 con autorización del dueño:** M5 y M6 aplicadas en producción,
+`cloudflare-prueba` en 593781c, SMTP de producción con la clave propia
+`supabase-produccion-smtp`, plantilla en español, Redirect URL
+`https://lareddeportivatv.com/admin/`, mínimo de contraseña 10, enlace de 1 hora.
+Límite de administradores: producción 3 (sin cambios), pruebas 4.
+Lo que sigue abajo queda como registro del procedimiento.
 Sin claves ni contraseñas en este archivo (el repositorio es público).
 
 ## Lo que ya quedó listo (no hay que repetirlo)
