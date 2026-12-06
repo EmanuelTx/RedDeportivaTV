@@ -61,6 +61,7 @@
 .ag-act__texto > span { color: #4f4f4f; }
 .admin .ag-act__editar { grid-area: editar; min-height: 48px; }
 .ag-act--cancelada { border-left-color: #999; background: #f6f6f6; }
+.ag-act--pendiente { border-style: dashed; border-left-style: solid; border-left-color: #e0b85a; }
 .ag-act--cancelada strong { text-decoration: line-through; color: #666; }
 .ag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .ag-chip { font-size: .82rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid #ccc; color: #333; background: #f3f3f3; }

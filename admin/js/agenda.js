@@ -35,10 +35,6 @@ const minutos = (t) => { const [a, b] = String(t).split(":").map(Number); return
    (pero acá se ven también las privadas). */
 const OCUPA_TODO = ["cobertura", "no_disponible"];
 const comoPublica = (a) => ({ ...a, tipo: a.servicio === "no_disponible" ? "no_disponible" : a.visibilidad, ocupa_todo: OCUPA_TODO.includes(a.servicio), hora_inicio: hh(a.hora_inicio), hora_fin: hh(a.hora_fin) });
-/* ¿Chocan dos actividades? Fotografía, transmisión, resumen y narración los
-   pueden hacer personas distintas a la vez: solo chocan si son del mismo
-   servicio, si alguna ocupa a todo el equipo o si alguna es «Otro». */
-const chocan = (x, y) => x === y || OCUPA_TODO.includes(x) || OCUPA_TODO.includes(y) || x === "otro" || y === "otro";
 
 export async function vista(main, params = []) {
   if (!app.cat.campeonatos.length) await recargarCatalogos().catch(() => {});
@@ -155,14 +151,14 @@ export async function vista(main, params = []) {
       }, "Guardando…");
     });
 
-    const lista = del.length ? h("ul", { class: "ag-lista" }, del.map((a) => h("li", { class: "ag-act" + (a.estado === "cancelada" ? " ag-act--cancelada" : "") },
+    const lista = del.length ? h("ul", { class: "ag-lista" }, del.map((a) => h("li", { class: "ag-act" + (a.estado === "cancelada" ? " ag-act--cancelada" : a.estado === "pendiente" ? " ag-act--pendiente" : "") },
       h("div", { class: "ag-act__hora" }, horario(comoPublica(a))),
       h("div", { class: "ag-act__texto" },
         h("strong", {}, a.titulo),
         h("span", {}, [SERVICIOS[a.servicio], a.lugar].filter(Boolean).join(" · ")),
         h("span", { class: "ag-chips" },
           a.estado === "cancelada" ? h("span", { class: "ag-chip ag-chip--cancelada" }, "Cancelada")
-            : h("span", { class: "ag-chip ag-chip--" + a.estado }, a.estado === "confirmada" ? "Confirmada" : "A confirmar"),
+            : h("span", { class: "ag-chip ag-chip--" + a.estado }, a.estado === "confirmada" ? "Confirmada" : "Pendiente de confirmación"),
           a.servicio === "no_disponible" ? null : h("span", { class: "ag-chip ag-chip--vis-" + a.visibilidad }, "Web: " + VISIBILIDAD[a.visibilidad].texto))),
       boton("Editar", () => editor(a), "btn--sec ag-act__editar", { "aria-label": "Editar " + a.titulo }))))
       : h("p", { class: "nota" }, "No hay nada agendado este día.");
@@ -186,7 +182,7 @@ export async function vista(main, params = []) {
     vaciar(zonaProx, proximos.length ? proximos.map((a) => h("li", {},
       h("button", { type: "button", class: "ag-prox__item", onclick: () => { irA(a.fecha); zonaDia.scrollIntoView({ block: "start" }); } },
         h("strong", {}, a.titulo),
-        h("span", {}, [fechaLarga(a.fecha, { conAnio: false, conDia: true }), horario(comoPublica(a)), a.estado === "pendiente" ? "A confirmar" : null].filter(Boolean).join(" · ")))))
+        h("span", {}, [fechaLarga(a.fecha, { conAnio: false, conDia: true }), horario(comoPublica(a)), a.estado === "pendiente" ? "Pendiente de confirmación" : null].filter(Boolean).join(" · ")))))
       : h("li", { class: "nota" }, "No hay actividades en las próximas semanas."));
   }
 
@@ -200,7 +196,7 @@ export async function vista(main, params = []) {
 
   /* Superposición con otras actividades del mismo día (solo aviso). */
   function superpuestas(datos, id) {
-    const otras = items.filter((a) => a.fecha === datos.fecha && a.id !== id && a.estado !== "cancelada" && chocan(a.servicio, datos.servicio));
+    const otras = items.filter((a) => a.fecha === datos.fecha && a.id !== id && a.estado !== "cancelada");
     if (!otras.length || datos.estado === "cancelada") return [];
     if (datos.todo_el_dia) return otras;
     if (!datos.hora_inicio) return [];
@@ -237,7 +233,7 @@ export async function vista(main, params = []) {
         h("input", { type: "radio", name: nombre, value: val, checked: val === valor }),
         h("span", {}, h("strong", {}, texto), ayuda ? h("small", {}, ayuda) : null))));
     const nombreGrupo = "ag-" + id.slice(0, 8);
-    const estado = radios(nombreGrupo + "-estado", [["confirmada", "Confirmada"], ["pendiente", "A confirmar"]], v.estado === "cancelada" ? "confirmada" : v.estado);
+    const estado = radios(nombreGrupo + "-estado", [["confirmada", "Confirmada"], ["pendiente", "Pendiente de confirmación"]], v.estado === "cancelada" ? "confirmada" : v.estado);
     const visib = radios(nombreGrupo + "-vis", Object.entries(VISIBILIDAD).map(([k, o]) => [k, o.texto, o.ayuda]), v.visibilidad);
     const elegido = (grupo) => grupo.querySelector("input:checked").value;
 
@@ -260,7 +256,7 @@ export async function vista(main, params = []) {
       h("label", { class: "ag-check" }, todoDia, h("span", {}, "Todo el día")),
       horas,
       h("small", { class: "campo__ayuda" }, "Sin hora: queda como «horario a confirmar»."),
-      campo("Servicio", servicio, "Fotos y video pueden coincidir en el mismo horario. «Cobertura completa» y «Fecha no disponible» ocupan a todo el equipo."),
+      campo("Servicio", servicio, "«Cobertura completa» y «Fecha no disponible» ocupan a todo el equipo."),
       h("fieldset", { class: "ag-grupo" }, h("legend", {}, "Estado"), estado),
       h("fieldset", { class: "ag-grupo" }, h("legend", {}, "¿Qué se ve en la web?"), visib),
       opcional("Campeonato, lugar y notas internas",
@@ -308,7 +304,7 @@ export async function vista(main, params = []) {
       const choque = superpuestas(d, v.id);
       if (choque.length) {
         const lista = choque.map((a) => "• " + a.titulo + " (" + horario(comoPublica(a)) + ")").join("\n");
-        const seguir = await confirmar("Coincide con otra actividad del mismo servicio (o de todo el equipo):\n" + lista + "\n\n¿Guardar igual?", { aceptar: "Guardar igual", titulo: "Horario superpuesto" });
+        const seguir = await confirmar("Este horario coincide con:\n" + lista + "\n\nSi la hace otra persona del equipo, podés guardar igual.", { aceptar: "Guardar igual", titulo: "Horario superpuesto" });
         if (!seguir) return;
       }
       await conBoton(guardar, async () => {

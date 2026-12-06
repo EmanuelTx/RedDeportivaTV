@@ -87,23 +87,25 @@ export function horariosLibres(items) {
 /* ---------- Estado de un día ---------- */
 export const ESTADOS = {
   libre:          { corto: "Sin reservas",   largo: "Sin reservas registradas" },
-  parcial:        { corto: "Con actividades", largo: "Con actividades agendadas" },
+  parcial:        { corto: "Consultar",      largo: "Consultar disponibilidad por WhatsApp" },
   completo:       { corto: "Completo",       largo: "Día completo reservado" },
   no_disponible:  { corto: "No disponible",  largo: "Fecha no disponible" },
   pasado:         { corto: "Pasado",         largo: "Fecha pasada" }
 };
-/* Fotografía, transmisión, videos resumen y narración los pueden hacer
-   personas distintas al mismo tiempo: una actividad de un servicio NO
-   ocupa a todo el equipo. Solo ocupan todo «Cobertura completa» y «Fecha no
-   disponible» (ocupa_todo, lo decide la base). Un día queda completo si
-   algo así dura todo el día, o si hay dos actividades de todo el día
-   (las dos personas ocupadas). Todo es orientativo: se confirma por WhatsApp. */
+/* Solo se afirma lo que se sabe con certeza:
+   · «No disponible»: una fecha bloqueada todo el día.
+   · «Día completo»: «Cobertura completa» (todo el equipo) todo el día, ya
+     confirmada (o un compromiso privado de todo el equipo).
+   · Cualquier otra actividad no dice si el servicio que pide el visitante
+     está libre (puede ser otra persona o la misma): el día queda como
+     «Consultar disponibilidad por WhatsApp». Nunca se suman actividades
+     para deducir que el equipo está completo. */
 export const ocupaTodo = (a) => Boolean(a.ocupa_todo) || a.tipo === "no_disponible";
 export function estadoDia(items, fecha, hoy) {
   if (fecha < hoy) return "pasado";
   const enteras = items.filter((a) => a.todo_el_dia);
   if (enteras.some((a) => a.tipo === "no_disponible")) return "no_disponible";
-  if (enteras.some(ocupaTodo) || enteras.length >= 2) return "completo";
+  if (enteras.some((a) => ocupaTodo(a) && a.estado !== "pendiente")) return "completo";
   return items.length ? "parcial" : "libre";
 }
 export function agrupar(items) {
@@ -189,11 +191,11 @@ export function htmlCalendario({ mes, items, hoy, sel }) {
         </table>
         <ul class="cal__leyenda" aria-label="Referencias">
           <li><span class="ref ref--libre" aria-hidden="true"></span>Sin reservas</li>
-          <li><span class="ref ref--parcial" aria-hidden="true"><i></i></span>Con actividades</li>
+          <li><span class="ref ref--parcial" aria-hidden="true"><i></i></span>Con actividades: consultar</li>
           <li><span class="ref ref--completo" aria-hidden="true">●</span>Día completo</li>
           <li><span class="ref ref--no" aria-hidden="true">✕</span>No disponible</li>
         </ul>
-        <p class="cal__aviso">Orientativo: fotos y video pueden trabajar en paralelo, y cada fecha se confirma por WhatsApp.</p>
+        <p class="cal__aviso">Orientativo: cada fecha se confirma por WhatsApp.</p>
       </div>`;
 }
 
@@ -208,7 +210,7 @@ export function htmlDetalle({ fecha, items, hoy }) {
 
   const frases = {
     libre: "No hay reservas registradas para este día. Escribinos para confirmar la disponibilidad.",
-    parcial: "Hay actividades agendadas. Fotografía y video los hacen personas distintas: aunque coincida el horario, puede haber lugar para tu evento. Consultanos.",
+    parcial: "Hay actividades agendadas este día. Según el servicio y el horario que necesites, puede que podamos tomar tu evento: escribinos y te confirmamos.",
     completo: "Todo el equipo está reservado este día. Igual podés consultarnos.",
     no_disponible: "Esta fecha no está disponible.",
     pasado: "Esta fecha ya pasó."
@@ -221,9 +223,9 @@ export function htmlDetalle({ fecha, items, hoy }) {
           const datos = tipo === "publica" ? [SERVICIOS[a.servicio], a.campeonato, a.lugar].filter(Boolean)
             : tipo !== "no_disponible" && ocupaTodo(a) ? ["Ocupa a todo el equipo"] : [];
           const chip = a.estado === "confirmada" ? `<span class="chip-est chip-est--ok">Confirmada</span>`
-            : a.estado === "pendiente" ? `<span class="chip-est chip-est--pend">A confirmar</span>` : "";
+            : a.estado === "pendiente" ? `<span class="chip-est chip-est--pend">Pendiente de confirmación</span>` : "";
           return `
-          <li class="act act--${esc(tipo)}">
+          <li class="act act--${esc(tipo)}${a.estado === "pendiente" ? " act--pendiente" : ""}">
             <span class="act__hora">${esc(horario(a))}</span>
             <span class="act__icono">${icono(tipo === "publica" ? a.servicio : tipo)}</span>
             <span class="act__texto"><strong>${esc(nombre)}</strong>${datos.length ? `<span>${datos.map(esc).join(" · ")}</span>` : ""}</span>
@@ -258,7 +260,7 @@ export function htmlProximos(items, hoy) {
     return `
         <li><a class="prox__item" href="?mes=${mesDe(a.fecha)}&dia=${a.fecha}#calendario" data-dia="${a.fecha}">
           <span class="prox__fecha"><b>${d}</b><span>${MESES[m - 1].slice(0, 3)}</span></span>
-          <span class="prox__texto"><strong>${esc(a.titulo)}</strong><span>${esc([DIAS[diaSemana(a.fecha)], horario(a), SERVICIOS[a.servicio], a.campeonato].filter(Boolean).join(" · "))}</span></span>
+          <span class="prox__texto"><strong>${esc(a.titulo)}</strong><span>${esc([DIAS[diaSemana(a.fecha)], horario(a), SERVICIOS[a.servicio], a.campeonato, a.estado === "pendiente" ? "Pendiente de confirmación" : "Confirmada"].filter(Boolean).join(" · "))}</span></span>
         </a></li>`;
   }).join("")}
       </ol>`;

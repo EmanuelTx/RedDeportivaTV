@@ -213,6 +213,9 @@
 .chip-est { grid-area: chip; font: 700 .74rem/1 var(--font-body); text-transform: uppercase; letter-spacing: .03em; padding: 5px 8px; border-radius: 99px; white-space: nowrap; }
 .chip-est--ok { background: var(--ok-fondo); color: var(--ok-texto); border: 1px solid var(--ok-borde); }
 .chip-est--pend { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+/* Pendiente de confirmación: además del texto, borde punteado (no depende del color) */
+.act--pendiente { border-style: dashed; border-left-style: solid; border-left-color: var(--aviso); }
+.chip-est { white-space: normal; text-align: center; max-width: 11em; line-height: 1.15; }
 
 .det__libres { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--radio-chico); background: #0d0d0d; border: 1px dashed #3a3a3a; font-size: .96rem; font-variant-numeric: tabular-nums; }
 .det__accion { display: grid; gap: 10px; }
