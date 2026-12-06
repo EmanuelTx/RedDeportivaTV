@@ -7,7 +7,8 @@
 .pub figure.gallery__item { margin: 0; }
 
 /* ---------- Migas de pan ---------- */
-.migas ol { display: flex; flex-wrap: wrap; gap: .25rem .5rem; list-style: none; margin: 0 0 1.5rem; padding: 0; font-size: .95rem; color: var(--gray-2); }
+.migas ol { display: flex; flex-wrap: wrap; gap: .25rem .5rem; list-style: none; margin: 0 0 1.5rem; padding: 0; font-size: var(--t-chico); color: var(--gray-2); }
+@media (max-width: 600px) { .migas ol { font-size: var(--t-meta); margin-bottom: 1.1rem; } }
 .migas li:not(:last-child)::after { content: "›"; margin-left: .5rem; color: var(--red); }
 .migas a { color: var(--gray); text-decoration: none; }
 .migas a:hover { color: var(--white); text-decoration: underline; }
@@ -51,11 +52,11 @@
 .filtros__acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; grid-column: 1 / -1; }
 
 .archivo-chips { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1.5rem; color: var(--gray-2); }
-.archivo-chips a { padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; color: var(--white); font-weight: 600; }
+.archivo-chips a { display: inline-flex; align-items: center; min-height: 40px; padding: .35rem .8rem; border: 1px solid var(--line); text-decoration: none; color: var(--white); font-weight: 600; }
 .archivo-chips a:hover { border-color: var(--red); }
 .section__enlaces { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 .orden-chips {display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1.25rem; color: var(--gray-2); font-size: .95rem; }
-.orden-chips a { padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; color: var(--white); }
+.orden-chips a { display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .8rem; border: 1px solid var(--line); text-decoration: none; color: var(--white); font-weight: 600; }
 .orden-chips a:hover { border-color: var(--red); }
 .orden-chips a[aria-current] { background: var(--red); border-color: var(--red); font-weight: 700; }
 
@@ -70,7 +71,7 @@
 /* ---------- Tarjetas ---------- */
 .tarjetas { display: grid; gap: clamp(.75rem, 2vw, 1.25rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .tarjeta { background: var(--black-2); border: 1px solid var(--line); transition: border-color .2s, transform .2s var(--ease); }
-.tarjeta:hover { border-color: var(--red); transform: translateY(-3px); }
+.tarjeta:hover { border-color: var(--red); }
 .tarjeta__enlace { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
 .tarjeta__media { position: relative; aspect-ratio: 16 / 10; background: var(--black-3); overflow: hidden; }
 .tarjeta__media img { width: 100%; height: 100%; object-fit: cover; }
@@ -114,9 +115,15 @@
 
 /* ---------- Compartir ---------- */
 .compartir { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1.5rem; }
-.compartir__titulo { color: var(--gray-2); font-weight: 600; margin-right: .25rem; }
+/* Celular: botones iguales en dos columnas, fáciles de tocar. */
+@media (max-width: 600px) {
+  .compartir { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compartir__titulo { grid-column: 1 / -1; font-size: var(--t-meta); margin: 0; }
+  .compartir__btn { justify-content: center; min-height: var(--toque); }
+}
+.compartir__titulo { color: var(--gray); font-weight: 600; margin-right: .25rem; }
 .compartir__btn {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 .9rem; font: inherit; font-weight: 600; font-size: .95rem;
+  display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 1rem; font: inherit; font-weight: 600; font-size: .95rem;
   color: var(--white); background: var(--black-3); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; cursor: pointer;
 }
 .compartir__btn:hover { border-color: var(--white); }
@@ -154,10 +161,9 @@
 .inicio-coberturas__acciones { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: center; margin-top: 2rem; }
 
 @media (max-width: 600px) {
-  .buscador__fila { flex-direction: column; }
-  .buscador__boton { width: 100%; }
-  .marcador { grid-template-columns: 1fr; text-align: center; }
-  .marcador__equipo:last-child { text-align: center; }
+  /* Campo y botón en la misma fila: los resultados quedan más arriba. */
+  .buscador__boton { padding: 0 1em; }
+  .buscador__campo { font-size: max(16px, 1.05rem); padding-right: .5rem; }
   .partido__enlace { align-items: stretch; }
 }
 @media (min-width: 900px) {

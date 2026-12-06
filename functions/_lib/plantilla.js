@@ -120,10 +120,10 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="/css/publicacion.css">
-  <link rel="stylesheet" href="/css/coberturas.css">
-  <link rel="stylesheet" href="/css/visual.css">
+  <link rel="stylesheet" href="/css/styles.css?v=2026-12-05">
+  <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05">
+  <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05">
+  <link rel="stylesheet" href="/css/visual.css?v=2026-12-05">
   <script>${SCRIPT_TRANSICION}</script>
 </head>
 <body>
@@ -428,7 +428,7 @@ export function formularioBusqueda(f, cat, { compacto = false } = {}) {
           <input class="buscador__campo" id="q" name="q" type="search" value="${esc(f.q)}" placeholder="Equipo, campeonato, categoría, fecha…" autocomplete="off" enterkeyhint="search">
           <button class="btn btn--primary buscador__boton" type="submit">Buscar</button>
         </div>
-        <p class="buscador__ejemplos">Ej.: <a href="/coberturas?q=Área+4+Fecha+2">Área 4 Fecha 2</a> · <a href="/coberturas?q=septiembre+2024">septiembre 2024</a> · <a href="/coberturas?q=final">Final</a></p>
+        <p class="buscador__ejemplos">Probá: <a href="/coberturas?q=Área+4+fecha+5">Área 4 fecha 5</a> · <a href="/coberturas?q=Paranaense">Paranaense</a> · <a href="/coberturas?q=Senior">Senior</a> · <a href="/coberturas?q=septiembre+2024">septiembre 2024</a></p>
         <details class="filtros"${f.activos > (f.q ? 1 : 0) ? " open" : ""}>
           <summary class="filtros__boton">Filtros${f.activos - (f.q ? 1 : 0) > 0 ? ` <span class="filtros__cuenta">${f.activos - (f.q ? 1 : 0)}</span>` : ""}</summary>
           <div class="filtros__panel">
@@ -510,7 +510,7 @@ export function paginaCatalogo(ctx, { f, cat, resultado, arch, origenUrl }) {
     f.publicado && [PUBLICADO[f.publicado], ["publicado"]]
   ].filter(Boolean);
   const chipsActivos = chips.length ? `<ul class="filtros-activos" aria-label="Filtros aplicados">${chips.map(([t, k]) =>
-    `<li><a href="${esc(quitar(...k))}" aria-label="Quitar filtro ${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></a></li>`).join("")}</ul>` : "";
+    `<li><a href="${esc(quitar(...k))}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}</a></li>`).join("")}</ul>` : "";
 
   const encabezado = hayBusqueda
     ? `<p class="resultados__cuenta">${resultado.total === 1 ? "1 cobertura" : esc(resultado.total) + " coberturas"}${f.q ? ` para «${esc(f.q)}»` : ""}</p>`
@@ -532,14 +532,15 @@ export function paginaCatalogo(ctx, { f, cat, resultado, arch, origenUrl }) {
       <h1 class="pub__titulo">Coberturas</h1>
       <p class="pub__bajada">Fotos y videos de todos los partidos y eventos que cubrimos, recientes y del archivo.</p>
       ${formularioBusqueda(f, cat)}
-      ${chipsArchivo(arch)}
+      ${hayBusqueda ? "" : chipsArchivo(arch)}
       <div class="resultados" aria-live="polite">
         ${encabezado}
         ${chipsActivos}
-        ${selectorOrden}
+        ${mostrados ? selectorOrden : ""}
         ${mostrados ? `<div class="tarjetas" id="tarjetas">${resultado.items.map((t, i) => tarjeta(t, { cargaInmediata: i < 3 })).join("")}</div>` : vacio}
         ${quedan ? `<p class="ver-mas"><a class="btn btn--ghost" id="verMas" href="${esc(siguiente.pathname + siguiente.search)}" data-pagina="${f.pagina}">Ver más</a></p>` : ""}
       </div>
+      ${hayBusqueda ? chipsArchivo(arch) : ""}
     </section>`;
 
   return documento({

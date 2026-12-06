@@ -14,8 +14,28 @@
   --red-dark: #b0040e;
   --white: #ffffff;
   --gray: #b5b5b5;
-  --gray-2: #7d7d7d;
+  --gray-2: #8c8c8c;   /* texto secundario: contraste AA también sobre #121212 */
   --whatsapp: #25d366;
+
+  /* Colores funcionales (mensajes y estados, web y panel) */
+  --ok: #2f9e5a;      --ok-fondo: #0f3d1f;      --ok-borde: #1f7a3e;      --ok-texto: #8ff0b0;
+  --aviso: #d18a00;   --aviso-fondo: #3a2a00;   --aviso-borde: #7a5a00;   --aviso-texto: #ffd36b;
+  --error: #ff6b6b;   --error-fondo: #4a1010;   --error-borde: #a02020;
+  --info-fondo: #10243a; --info-borde: #2a5a8a;
+
+  /* Escala tipográfica (texto corrido en Barlow, títulos en Barlow Condensed) */
+  --t-meta: .875rem;   /* fechas, etiquetas, migas */
+  --t-chico: .95rem;
+  --t-cuerpo: 1.0625rem;
+  --t-destacado: 1.2rem;
+
+  /* Espaciado (múltiplos de 4 px) */
+  --e-1: .25rem; --e-2: .5rem; --e-3: .75rem; --e-4: 1rem; --e-6: 1.5rem; --e-8: 2rem;
+
+  /* Toques */
+  --toque: 44px;       /* área mínima para tocar */
+  --toque-grande: 52px;
+  --foco: 3px solid var(--red);
 
   /* Tipografía */
   --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
@@ -70,7 +90,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 2px solid transparent; border-radius: var(--radius);
   cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease);
 }
-.btn:hover { transform: translateY(-2px); }
+.btn:focus-visible { outline: var(--foco); outline-offset: 3px; }
 .btn--primary { background: var(--red); color: var(--white); }
 .btn--primary:hover { background: var(--red-dark); }
 .btn--ghost { border-color: var(--white); color: var(--white); background: rgba(0,0,0,.25); }
@@ -245,7 +265,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ---------- Videos ---------- */
 .videos__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 1.75rem); }
 .video { background: var(--black-2); border: 1px solid var(--line); transition: border-color .25s, transform .25s var(--ease); }
-.video:hover { border-color: var(--red); transform: translateY(-4px); }
+.video:hover { border-color: var(--red); }
 .video__frame { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
 .video__frame img, .video__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
 .video__play {
@@ -300,7 +320,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: var(--black); border: 1px solid var(--line); border-top: 4px solid var(--line);
   overflow: hidden; isolation: isolate; transition: border-color .25s, transform .25s var(--ease);
 }
-.champ:hover { transform: translateY(-4px); border-top-color: var(--red); }
+.champ:hover { border-top-color: var(--red); }
 .champ--main { grid-column: span 2; border-top-color: var(--red); min-height: 320px; }
 .champ__bg { position: absolute; inset: 0; z-index: -1; }
 .champ__bg img { width: 100%; height: 100%; object-fit: cover; opacity: .35; }
@@ -324,7 +344,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   transition: border-color .25s, transform .25s var(--ease);
 }
 .service::before { content: ""; position: absolute; left: 0; top: 0; height: 4px; width: 0; background: var(--red); transition: width .35s var(--ease); }
-.service:hover { transform: translateY(-4px); }
+
 .service:hover::before { width: 100%; }
 .service__icon { width: 44px; height: 44px; fill: none; stroke: var(--red); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 1.25rem; }
 .service h3 { font-size: 1.6rem; font-weight: 800; margin-bottom: .75rem; }
@@ -338,7 +358,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: var(--black); border: 1px solid var(--line); text-decoration: none;
   transition: background .25s, border-color .25s, transform .25s var(--ease);
 }
-.social-card:hover { background: var(--red); border-color: var(--red); transform: translateY(-4px); }
+.social-card:hover { background: var(--red); border-color: var(--red); }
 .social-card svg { width: 36px; height: 36px; fill: currentColor; }
 .social-card__name { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; line-height: 1; }
 .social-card__user { color: var(--gray); font-size: .92rem; word-break: break-all; }
