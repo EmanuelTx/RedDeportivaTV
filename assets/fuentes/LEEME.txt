@@ -1,0 +1,12 @@
+Fuentes de RedDeportivaTV (alojadas en el sitio, sin Google Fonts)
+
+archivo-800-semicondensada.woff2  Archivo, peso 800, ancho 87,5 %  — titulares, botones, carteles
+archivo-800-estrecha.woff2        Archivo, peso 800, ancho 75 %    — números de marcador
+manrope-400-700.woff2             Manrope variable, pesos 400 a 700 — textos e interfaz
+
+Solo el juego de caracteres «latin» (español completo). Obtenidas de Google Fonts
+(fonts.gstatic.com) el 6 de diciembre de 2026.
+
+Licencia: SIL Open Font License 1.1 — ver OFL-Archivo.txt y OFL-Manrope.txt.
+Se pueden usar, alojar y distribuir libremente, también con fines comerciales,
+siempre que se conserven estos archivos de licencia junto a las fuentes.

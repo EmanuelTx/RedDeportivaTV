@@ -19,6 +19,13 @@
 --     estado ni lugar.
 --   * Lo cancelado no aparece en la agenda pública.
 --
+-- Servicios en paralelo: fotografía, transmisión, videos resumen y narración
+-- los pueden hacer personas distintas al mismo tiempo. Solo «Cobertura
+-- completa» y «Fecha no disponible» ocupan a todo el equipo: la columna
+-- pública ocupa_todo lo indica sin revelar nada más de la actividad.
+-- La disponibilidad que muestra la web es orientativa: siempre se confirma
+-- por WhatsApp.
+--
 -- Fechas: «fecha» es una fecha de calendario (tipo date) y las horas son
 -- horas locales de Paraguay (tipo time). No hay conversiones a UTC, así que
 -- no puede haber corrimientos de día.
@@ -140,7 +147,8 @@ returns table (
   servicio     text,      -- solo «publica»
   campeonato   text,      -- solo «publica» y si el campeonato es visible
   lugar        text,      -- solo «publica» con «mostrar el lugar»
-  estado       text       -- confirmada | pendiente (no en «ocupado»)
+  estado       text,      -- confirmada | pendiente (no en «ocupado»)
+  ocupa_todo   boolean    -- cobertura completa o fecha no disponible: todo el equipo
 )
 language plpgsql
 stable
@@ -165,7 +173,8 @@ begin
            case when a.visibilidad = 'publica' and a.servicio <> 'no_disponible' then a.servicio end,
            case when a.visibilidad = 'publica' and a.servicio <> 'no_disponible' and c.visible then c.nombre end,
            case when a.visibilidad = 'publica' and a.servicio <> 'no_disponible' and a.lugar_publico then a.lugar end,
-           case when a.visibilidad in ('publica', 'reserva') and a.servicio <> 'no_disponible' then a.estado end
+           case when a.visibilidad in ('publica', 'reserva') and a.servicio <> 'no_disponible' then a.estado end,
+           a.servicio in ('cobertura', 'no_disponible')
     from public.agenda a
     left join public.campeonatos c on c.id = a.campeonato_id
     where a.fecha between desde and hasta

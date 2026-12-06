@@ -16,10 +16,10 @@
 
 :root {
   --tit-peso: 800;            /* titulares */
-  --tit-ancho: 100%;          /* font-stretch de titulares (fuentes con eje de ancho) */
-  --tit-mayus: .01em;         /* espaciado de titulares en mayúsculas */
-  --tit-frase: -.012em;       /* espaciado de titulares en oración */
-  --num-ancho: 100%;          /* ancho de los números del marcador */
+  --tit-ancho: 87.5%;         /* Archivo semicondensada */
+  --tit-mayus: .005em;        /* espaciado de titulares en mayúsculas */
+  --tit-frase: -.004em;       /* espaciado de titulares en oración (Archivo ya es compacta) */
+  --num-ancho: 75%;           /* números de marcador: Archivo estrecha */
   --cuerpo-alto: 1.6;
 }
 
@@ -67,3 +67,18 @@ body { line-height: var(--cuerpo-alto); }
 /* Textos secundarios y descripciones */
 .destacado__detalle, .noticia__texto, .pub__bajada, .pub__contenido p, .about p, .service p { font-family: var(--font-body); }
 .pub__contenido p { line-height: 1.75; }
+
+/* ---------- Ajustes de ancho con Archivo ----------
+   Palabras largas en mayúsculas («TRANSMISIONES») no se cortan nunca:
+   en celulares angostos las tarjetas de servicios pasan a una columna
+   (ícono a la izquierda), así el título entra entero y sigue grande. */
+@media (max-width: 420px) {
+  .services__grid { grid-template-columns: minmax(0, 1fr); }
+  .service { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; align-items: start; }
+  .service__icon { grid-row: span 2; margin: .1rem 0 0; }
+  .service h3 { margin-bottom: .3rem; }
+}
+/* Cuatro columnas (computadora y tablet apaisada): el título acompaña al ancho */
+@media (min-width: 861px) {
+  .service h3 { font-size: clamp(1.15rem, 1.5vw, 1.6rem); }
+}

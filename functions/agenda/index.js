@@ -58,8 +58,8 @@ export async function onRequestGet(ctx) {
       // Una sola página para buscadores: /agenda/ (los meses y días filtrados no se indexan)
       noindex: filtrada || url.hostname.endsWith(".pages.dev"),
       canonica: url.origin + "/agenda/",
-      extraCss: ["/css/agenda.css?v=2026-12-07"],
-      modulos: ["/js/agenda.js?v=2026-12-07"]
+      extraCss: ["/css/agenda.css?v=2026-12-07b"],
+      modulos: ["/js/agenda.js?v=2026-12-07b"]
     });
   } catch (error) {
     console.error("agenda:", error.message);

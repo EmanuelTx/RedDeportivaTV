@@ -1,0 +1,47 @@
+/* =========================================================
+   RedDeportivaTV — Fuentes propias (alojadas en este sitio)
+   · Archivo 800, semicondensada (87,5 %): titulares, botones, carteles.
+   · Archivo 800, estrecha (75 %): solo números de marcador; el navegador
+     la descarga únicamente en las páginas que muestran un resultado.
+   · Manrope 400–700 (una sola fuente variable): textos e interfaz.
+   Solo el juego «latin» (incluye á é í ó ú ñ ü ¿ ¡ « » – …).
+   Licencia: SIL Open Font License 1.1 (assets/fuentes/OFL-*.txt).
+   Se carga después de styles.css: estas variables reemplazan a Barlow.
+   ========================================================= */
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 800;
+  font-stretch: 87.5%;
+  font-display: swap;
+  src: url("../assets/fuentes/archivo-800-semicondensada.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-display: swap;
+  src: url("../assets/fuentes/archivo-800-estrecha.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fuentes/manrope-400-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Mientras cargan (o si fallan), letras del sistema con medidas parecidas
+   para que la página no «salte» al aparecer las fuentes. */
+@font-face { font-family: "Archivo respaldo"; src: local("Arial Narrow Bold"), local("ArialNarrow-Bold"), local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 96%; }
+@font-face { font-family: "Manrope respaldo"; src: local("Arial"), local("ArialMT"), local("Helvetica"); size-adjust: 104%; ascent-override: 98%; }
+
+:root {
+  --font-display: "Archivo", "Archivo respaldo", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Manrope", "Manrope respaldo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

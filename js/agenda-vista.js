@@ -92,10 +92,18 @@ export const ESTADOS = {
   no_disponible:  { corto: "No disponible",  largo: "Fecha no disponible" },
   pasado:         { corto: "Pasado",         largo: "Fecha pasada" }
 };
+/* Fotografía, transmisión, videos resumen y narración los pueden hacer
+   personas distintas al mismo tiempo: una actividad de un servicio NO
+   ocupa a todo el equipo. Solo ocupan todo «Cobertura completa» y «Fecha no
+   disponible» (ocupa_todo, lo decide la base). Un día queda completo si
+   algo así dura todo el día, o si hay dos actividades de todo el día
+   (las dos personas ocupadas). Todo es orientativo: se confirma por WhatsApp. */
+export const ocupaTodo = (a) => Boolean(a.ocupa_todo) || a.tipo === "no_disponible";
 export function estadoDia(items, fecha, hoy) {
   if (fecha < hoy) return "pasado";
-  if (items.some((a) => a.tipo === "no_disponible")) return "no_disponible";
-  if (items.some((a) => a.todo_el_dia)) return "completo";
+  const enteras = items.filter((a) => a.todo_el_dia);
+  if (enteras.some((a) => a.tipo === "no_disponible")) return "no_disponible";
+  if (enteras.some(ocupaTodo) || enteras.length >= 2) return "completo";
   return items.length ? "parcial" : "libre";
 }
 export function agrupar(items) {
@@ -130,10 +138,12 @@ function pista(items, estado) {
     if (f <= i) return "";
     const izq = ((i - PISTA.desde) / (PISTA.hasta - PISTA.desde)) * 100;
     const ancho = Math.max(((f - i) / (PISTA.hasta - PISTA.desde)) * 100, 6);
-    return `<i style="left:${izq.toFixed(1)}%;width:${ancho.toFixed(1)}%"></i>`;
+    // Rojo lleno: ocupa a todo el equipo. Rayado: un solo servicio (puede haber lugar para otro).
+    return `<i${ocupaTodo(b.a) ? "" : ' class="uno"'} style="left:${izq.toFixed(1)}%;width:${ancho.toFixed(1)}%"></i>`;
   }).join("");
+  const entero = items.some((a) => a.todo_el_dia) ? `<i class="uno entero"></i>` : "";
   const sinHora = items.some((a) => !a.todo_el_dia && !a.hora_inicio) ? `<i class="sin-hora"></i>` : "";
-  return items.length ? `<span class="dia__pista" aria-hidden="true">${segs}${sinHora}</span>` : "";
+  return items.length ? `<span class="dia__pista" aria-hidden="true">${entero}${segs}${sinHora}</span>` : "";
 }
 
 /* ---------- Calendario del mes ---------- */
@@ -168,9 +178,9 @@ export function htmlCalendario({ mes, items, hoy, sel }) {
         <div class="cal__cab">
           <h2 class="cal__titulo" id="cal-titulo" aria-live="polite"><span class="cal__mes">${esc(nombre)}</span> <span class="cal__anio">${anio}</span></h2>
           <div class="cal__nav">
-            <a class="cal__boton" href="${enlace(ant)}" data-mes="${ant}" aria-label="Mes anterior">${icono("anterior")}</a>
+            <a class="cal__boton" href="${enlace(ant)}" data-mes="${ant}" data-paso="-1" aria-label="Mes anterior">${icono("anterior")}</a>
             <a class="cal__boton cal__boton--hoy" href="${enlace(mesDe(hoy), hoy)}" data-mes="${mesDe(hoy)}" data-ir="${hoy}">Hoy</a>
-            <a class="cal__boton" href="${enlace(sig)}" data-mes="${sig}" aria-label="Mes siguiente">${icono("siguiente")}</a>
+            <a class="cal__boton" href="${enlace(sig)}" data-mes="${sig}" data-paso="1" aria-label="Mes siguiente">${icono("siguiente")}</a>
           </div>
         </div>
         <table class="cal__grilla" aria-labelledby="cal-titulo">
@@ -183,6 +193,7 @@ export function htmlCalendario({ mes, items, hoy, sel }) {
           <li><span class="ref ref--completo" aria-hidden="true">●</span>Día completo</li>
           <li><span class="ref ref--no" aria-hidden="true">✕</span>No disponible</li>
         </ul>
+        <p class="cal__aviso">Orientativo: fotos y video pueden trabajar en paralelo, y cada fecha se confirma por WhatsApp.</p>
       </div>`;
 }
 
@@ -197,10 +208,8 @@ export function htmlDetalle({ fecha, items, hoy }) {
 
   const frases = {
     libre: "No hay reservas registradas para este día. Escribinos para confirmar la disponibilidad.",
-    parcial: libres && libres.length
-      ? "Hay actividades agendadas, pero quedan horarios sin reservas."
-      : "Hay actividades agendadas. Consultanos por otros horarios.",
-    completo: "El día está reservado. Podés consultar igual: a veces cubrimos dos eventos con dos equipos.",
+    parcial: "Hay actividades agendadas. Fotografía y video los hacen personas distintas: aunque coincida el horario, puede haber lugar para tu evento. Consultanos.",
+    completo: "Todo el equipo está reservado este día. Igual podés consultarnos.",
     no_disponible: "Esta fecha no está disponible.",
     pasado: "Esta fecha ya pasó."
   };
@@ -209,7 +218,8 @@ export function htmlDetalle({ fecha, items, hoy }) {
         <ol class="acts">${items.map((a) => {
           const tipo = a.tipo;
           const nombre = tipo === "publica" ? a.titulo : tipo === "reserva" ? "Reservado" : tipo === "no_disponible" ? "No disponible" : "Horario ocupado";
-          const datos = tipo === "publica" ? [SERVICIOS[a.servicio], a.campeonato, a.lugar].filter(Boolean) : [];
+          const datos = tipo === "publica" ? [SERVICIOS[a.servicio], a.campeonato, a.lugar].filter(Boolean)
+            : tipo !== "no_disponible" && ocupaTodo(a) ? ["Ocupa a todo el equipo"] : [];
           const chip = a.estado === "confirmada" ? `<span class="chip-est chip-est--ok">Confirmada</span>`
             : a.estado === "pendiente" ? `<span class="chip-est chip-est--pend">A confirmar</span>` : "";
           return `
@@ -223,12 +233,12 @@ export function htmlDetalle({ fecha, items, hoy }) {
         </ol>` : "";
 
   const textoLibres = libres && libres.length && items.length ? `
-        <p class="det__libres"><strong>Horarios sin reservas:</strong> ${libres.map(([i, f]) => (f === "22:00" ? "desde las " + i : i + " a " + f)).map(esc).join(", ")}</p>` : "";
+        <p class="det__libres"><strong>Horarios sin ninguna actividad:</strong> ${libres.map(([i, f]) => (f === "22:00" ? "desde las " + i : i + " a " + f)).map(esc).join(", ")}</p>` : "";
 
   const accion = estado === "pasado" || estado === "no_disponible" ? "" : `
         <div class="det__accion">
           <a class="btn btn--whatsapp det__wa" href="/#contacto" data-whatsapp="${esc(mensajeWhatsapp(fecha))}" target="_blank" rel="noopener">${ICONO_WA}<span>Consultar por WhatsApp</span></a>
-          <p class="det__nota">La confirmación final la damos nosotros por WhatsApp. No se cobra ni se reserva nada desde esta página.</p>
+          <p class="det__nota">La disponibilidad es orientativa: la confirmamos siempre por WhatsApp. No se cobra ni se reserva nada desde esta página.</p>
         </div>`;
 
   return `

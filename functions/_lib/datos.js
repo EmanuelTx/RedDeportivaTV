@@ -663,6 +663,7 @@ export async function agendaPublica(ctx, desde, hasta) {
     servicio: f.servicio || null,
     campeonato: f.campeonato || null,
     lugar: f.lugar || null,
-    estado: f.estado || null
+    estado: f.estado || null,
+    ocupa_todo: Boolean(f.ocupa_todo)
   }));
 }

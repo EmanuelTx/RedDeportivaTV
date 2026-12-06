@@ -184,15 +184,15 @@ export function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, c
   ${noindex ? "" : bloqueJsonLd(jsonLd)}
 
   <link rel="icon" href="${ICONO_FAVICON}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/fuentes/archivo-800-semicondensada.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fuentes/manrope-400-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/styles.css?v=2026-12-05b">
+  <link rel="stylesheet" href="/css/fuentes.css?v=2026-12-07">
   <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/visual.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/app.css?v=2026-12-07">
-  <link rel="stylesheet" href="/css/tipografia.css?v=2026-12-07">
+  <link rel="stylesheet" href="/css/tipografia.css?v=2026-12-07b">
 ${extraCss.map((h) => `  <link rel="stylesheet" href="${esc(h)}">`).join("\n")}
   <script>${SCRIPT_TRANSICION}</script>
 </head>

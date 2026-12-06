@@ -168,7 +168,13 @@ select pg_temp.probar('Fecha no disponible: solo «no disponible», todo el día
     from public.agenda_publica('2099-01-08', '2099-01-08')$q$));
 select pg_temp.probar('Campeonato oculto: la actividad se ve, el nombre del campeonato no', 'Copa oculta|',
   pg_temp.leer('anon', pg_temp.anon(), $q$select titulo || '|' || coalesce(campeonato, '') from public.agenda_publica('2099-01-10', '2099-01-10')$q$));
-select pg_temp.probar('Admin: cancela la actividad del 9/1', 'permitido (1 filas)',
+select pg_temp.probar('Servicios en paralelo: solo «cobertura completa» y «no disponible» ocupan a todo el equipo', '01-05 f,01-05 f,01-05 f,01-08 t,01-09 f,01-10 t',
+  pg_temp.leer('anon', pg_temp.anon(), $q$select string_agg(to_char(fecha, 'MM-DD') || ' ' || left(ocupa_todo::text, 1), ',' order by fecha, ocupa_todo::text)
+    from public.agenda_publica('2099-01-05', '2099-01-10') where fecha <> '2099-01-07'$q$));
+select pg_temp.probar('Privada: «ocupa todo» no revela el servicio', 'ocupado|false|',
+  pg_temp.leer('anon', pg_temp.anon(), $q$select tipo || '|' || ocupa_todo || '|' || coalesce(servicio, '')
+    from public.agenda_publica('2099-01-05', '2099-01-05') where tipo = 'ocupado'$q$));
+select pg_temp.probar('Admin: cancela la actividad del 9/1','permitido (1 filas)',
   pg_temp.como('authenticated', pg_temp.admin(), $q$update public.agenda set estado = 'cancelada' where fecha = '2099-01-09'$q$));
 select pg_temp.probar('Al cancelar, la fecha deja de figurar reservada', '0',
   pg_temp.leer('anon', pg_temp.anon(), $q$select count(*)::text from public.agenda_publica('2099-01-09', '2099-01-09')$q$));

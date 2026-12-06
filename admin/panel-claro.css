@@ -190,3 +190,11 @@ body.admin {
 @media (max-width: 380px) {
   .admin .accesos:not(.accesos--secundarios) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Archivo (fuente definitiva): los títulos de las tarjetas de dos columnas
+   se achican con el ancho de la pantalla para que «TRANSMITIR» y «NOTICIA»
+   entren siempre enteros (de 381 a 600 px hay dos columnas). */
+@media (max-width: 600px) {
+  .admin .accesos:not(.accesos--secundarios) .acceso:not(.acceso--principal) { padding-inline: 1rem; }
+  .admin .accesos:not(.accesos--secundarios) .acceso:not(.acceso--principal) strong { font-size: min(1.45rem, 5.2vw); letter-spacing: 0; }
+}

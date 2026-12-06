@@ -33,7 +33,12 @@ const minutos = (t) => { const [a, b] = String(t).split(":").map(Number); return
 
 /* Para el estado de los días se usan las mismas reglas que la web
    (pero acá se ven también las privadas). */
-const comoPublica = (a) => ({ ...a, tipo: a.servicio === "no_disponible" ? "no_disponible" : a.visibilidad, hora_inicio: hh(a.hora_inicio), hora_fin: hh(a.hora_fin) });
+const OCUPA_TODO = ["cobertura", "no_disponible"];
+const comoPublica = (a) => ({ ...a, tipo: a.servicio === "no_disponible" ? "no_disponible" : a.visibilidad, ocupa_todo: OCUPA_TODO.includes(a.servicio), hora_inicio: hh(a.hora_inicio), hora_fin: hh(a.hora_fin) });
+/* ¿Chocan dos actividades? Fotografía, transmisión, resumen y narración los
+   pueden hacer personas distintas a la vez: solo chocan si son del mismo
+   servicio, si alguna ocupa a todo el equipo o si alguna es «Otro». */
+const chocan = (x, y) => x === y || OCUPA_TODO.includes(x) || OCUPA_TODO.includes(y) || x === "otro" || y === "otro";
 
 export async function vista(main, params = []) {
   if (!app.cat.campeonatos.length) await recargarCatalogos().catch(() => {});
@@ -195,7 +200,7 @@ export async function vista(main, params = []) {
 
   /* Superposición con otras actividades del mismo día (solo aviso). */
   function superpuestas(datos, id) {
-    const otras = items.filter((a) => a.fecha === datos.fecha && a.id !== id && a.estado !== "cancelada");
+    const otras = items.filter((a) => a.fecha === datos.fecha && a.id !== id && a.estado !== "cancelada" && chocan(a.servicio, datos.servicio));
     if (!otras.length || datos.estado === "cancelada") return [];
     if (datos.todo_el_dia) return otras;
     if (!datos.hora_inicio) return [];
@@ -255,7 +260,7 @@ export async function vista(main, params = []) {
       h("label", { class: "ag-check" }, todoDia, h("span", {}, "Todo el día")),
       horas,
       h("small", { class: "campo__ayuda" }, "Sin hora: queda como «horario a confirmar»."),
-      campo("Servicio", servicio),
+      campo("Servicio", servicio, "Fotos y video pueden coincidir en el mismo horario. «Cobertura completa» y «Fecha no disponible» ocupan a todo el equipo."),
       h("fieldset", { class: "ag-grupo" }, h("legend", {}, "Estado"), estado),
       h("fieldset", { class: "ag-grupo" }, h("legend", {}, "¿Qué se ve en la web?"), visib),
       opcional("Campeonato, lugar y notas internas",
@@ -303,7 +308,7 @@ export async function vista(main, params = []) {
       const choque = superpuestas(d, v.id);
       if (choque.length) {
         const lista = choque.map((a) => "• " + a.titulo + " (" + horario(comoPublica(a)) + ")").join("\n");
-        const seguir = await confirmar("Este horario se superpone con:\n" + lista + "\n\n¿Guardar igual?", { aceptar: "Guardar igual", titulo: "Horario superpuesto" });
+        const seguir = await confirmar("Coincide con otra actividad del mismo servicio (o de todo el equipo):\n" + lista + "\n\n¿Guardar igual?", { aceptar: "Guardar igual", titulo: "Horario superpuesto" });
         if (!seguir) return;
       }
       await conBoton(guardar, async () => {

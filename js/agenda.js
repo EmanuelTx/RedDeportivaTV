@@ -21,6 +21,7 @@ function iniciar(raiz) {
   let mes = raiz.dataset.mes;
   let sel = raiz.dataset.sel;
   let pidiendo = null;
+  let destino = mes;                // último mes pedido (toques seguidos en «siguiente» no se pierden)
 
   try {
     const inicial = JSON.parse(document.getElementById("agendaDatos").textContent);
@@ -41,6 +42,7 @@ function iniciar(raiz) {
   /* Va a un mes y un día. enfocar: deja el foco en el día (uso con teclado). */
   async function ir(nuevoMes, nuevoDia, { enfocar = false, mostrarDetalle = false } = {}) {
     if (!mesValido(nuevoMes)) return;
+    destino = nuevoMes;
     const pedido = (pidiendo = nuevoMes + nuevoDia);
     let items;
     if (!meses.has(nuevoMes)) cal.setAttribute("aria-busy", "true");
@@ -54,12 +56,28 @@ function iniciar(raiz) {
     if (pedido !== pidiendo) return;   // se tocó otra cosa mientras cargaba
     cal.removeAttribute("aria-busy");
     mes = nuevoMes; sel = nuevoDia;
-    cal.innerHTML = htmlCalendario({ mes, items, hoy, sel });
+    dibujarCalendario(htmlCalendario({ mes, items, hoy, sel }));
     det.innerHTML = htmlDetalle({ fecha: sel, items: items.filter((a) => a.fecha === sel), hoy });
     armarWhatsapp(det);
     history.replaceState(null, "", "?mes=" + mes + "&dia=" + sel + location.hash);
     if (enfocar) { const a = cal.querySelector(".dia--sel"); if (a) a.focus(); }
     if (mostrarDetalle) acercarDetalle();
+    // El mes siguiente queda pedido de antemano: el próximo toque es instantáneo
+    const proximo = sumarMeses(mes, 1);
+    if (!meses.has(proximo)) setTimeout(() => itemsDe(proximo).catch(() => {}), 400);
+  }
+
+  /* Solo se reemplazan el título y la grilla: los botones ‹ Hoy › quedan en su
+     lugar, así un toque que cae justo mientras se redibuja no se pierde. */
+  function dibujarCalendario(html) {
+    const nuevo = document.createElement("div");
+    nuevo.innerHTML = html;
+    const actual = cal.querySelector(".cal");
+    if (!actual) { cal.replaceChildren(...nuevo.childNodes); return; }
+    actual.querySelector(".cal__titulo").innerHTML = nuevo.querySelector(".cal__titulo").innerHTML;
+    actual.querySelector(".cal__grilla").replaceWith(nuevo.querySelector(".cal__grilla"));
+    const botones = nuevo.querySelectorAll(".cal__boton");
+    actual.querySelectorAll(".cal__boton").forEach((b, i) => { b.href = botones[i].getAttribute("href"); b.dataset.mes = botones[i].dataset.mes; });
   }
 
   /* En el celular el detalle queda debajo del calendario: si no se ve, se acerca. */
@@ -83,7 +101,7 @@ function iniciar(raiz) {
       ir(mesDe(d), d, { mostrarDetalle: !desdeProximos });
       if (desdeProximos) raiz.querySelector("#calendario")?.scrollIntoView({ block: "start" });
     } else {
-      const m = a.dataset.mes;
+      const m = a.dataset.paso ? sumarMeses(destino, Number(a.dataset.paso)) : a.dataset.mes;
       ir(m, a.dataset.ir || diaPara(m));
     }
   });

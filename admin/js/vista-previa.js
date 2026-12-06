@@ -57,7 +57,7 @@ function documento(p) {
       </article>`;
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <base href="${esc(location.origin)}/">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/fuentes.css?v=2026-12-07">
 <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/publicacion.css"><link rel="stylesheet" href="/css/coberturas.css">
 </head><body><main class="pub">${cuerpo}</main></body></html>`;
 }
