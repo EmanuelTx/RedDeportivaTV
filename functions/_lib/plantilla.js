@@ -72,6 +72,69 @@ function bloqueJsonLd(datos) {
   return '<script type="application/ld+json">' + JSON.stringify(datos).replace(/</g, "\\u003c") + "</script>";
 }
 
+/* ---------- Marco de la web (estilo «app deportiva») ----------
+   Menú lateral en computadora (en celular se abre con el botón ☰), barra superior con el buscador
+   y, en celular, barra inferior con los cuatro accesos principales. index.html y 404.html repiten
+   este mismo marco en HTML fijo: si se cambia acá, cambiarlo también allá. */
+const ICONOS = {
+  inicio: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
+  noticias: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  fotos: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+  campeonatos: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',
+  videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  nosotros: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/>',
+  buscar: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+export function icono(nombre) {
+  return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre] || ""}</svg>`;
+}
+
+function seccionDe(ruta) {
+  if (ruta === "/" || ruta === "/index.html") return "inicio";
+  if (ruta.startsWith("/noticias")) return "noticias";
+  if (ruta.startsWith("/campeonatos")) return "campeonatos";
+  if (/^\/(coberturas|dias|jornadas|albumes)/.test(ruta)) return "fotos";
+  return "";
+}
+
+export function marcoApp(ruta, { q = "" } = {}) {
+  const s = seccionDe(ruta);
+  const actual = (n) => (s === n ? ' aria-current="page"' : "");
+  const item = (n, url, texto) => `<li><a class="lado__item" href="${url}"${actual(n)}>${icono(n)}<span>${texto}</span></a></li>`;
+  const antes = `
+  <nav class="lado" id="nav" aria-label="Navegación principal">
+    <a class="lado__logo" href="/" aria-label="La Red Deportiva TV, ir al inicio"><img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375"></a>
+    <ul class="lado__lista">
+      ${item("inicio", "/", "Inicio")}
+      ${item("noticias", "/noticias", "Noticias")}
+      ${item("fotos", "/coberturas", "Fotos")}
+      ${item("campeonatos", "/#campeonatos", "Campeonatos")}
+      ${item("videos", "/#videos", "Videos")}
+      ${item("nosotros", "/#nosotros", "Nosotros")}
+    </ul>
+    <p class="lado__pie">¿Tenés un torneo?<a href="/#contacto">Contratar cobertura</a></p>
+  </nav>
+  <header class="arriba" id="header">
+    <a class="arriba__logo" href="/" aria-label="La Red Deportiva TV, ir al inicio"><img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375"></a>
+    <form class="arriba__buscar" action="/coberturas" method="get" role="search">
+      ${icono("buscar")}
+      <label class="solo-lectores" for="qArriba">Buscar fotos por equipo, campeonato o fecha</label>
+      <input id="qArriba" name="q" type="search" value="${esc(q)}" placeholder="Buscar fotos…" autocomplete="off" enterkeyhint="search">
+      <button type="submit">Buscar</button>
+    </form>
+    <button class="arriba__menu" id="navToggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">${icono("menu")}</button>
+  </header>`;
+  const inferior = `
+  <nav class="inferior" aria-label="Accesos rápidos">
+    <a href="/"${actual("inicio")}>${icono("inicio")}Inicio</a>
+    <a href="/noticias"${actual("noticias")}>${icono("noticias")}Noticias</a>
+    <a href="/coberturas"${actual("fotos")}>${icono("fotos")}Fotos</a>
+    <a href="/coberturas#buscar" data-buscar>${icono("buscar")}Buscar</a>
+  </nav>`;
+  return { antes, inferior };
+}
+
 function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [], og = null }) {
   const url = new URL(ctx.request.url);
   const origen = url.origin;
@@ -83,12 +146,13 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   // misma página canónica, pero la vista previa muestra ESA foto).
   const ogTitulo = (og && og.titulo) || titulo || SITIO;
   const ogUrl = (og && og.url) || canon;
+  const marco = marcoApp(url.pathname, { q: url.pathname.startsWith("/coberturas") ? url.searchParams.get("q") || "" : "" });
 
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${esc(tituloCompleto)}</title>
   <meta name="description" content="${esc(desc)}">
   <meta name="theme-color" content="#0a0a0a">
@@ -124,32 +188,12 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/visual.css?v=2026-12-05b">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-06">
   <script>${SCRIPT_TRANSICION}</script>
 </head>
-<body>
+<body class="app">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
-
-  <header class="header is-scrolled" id="header">
-    <div class="container header__inner">
-      <a href="/" class="header__logo" aria-label="RedDeportivaTV, ir al inicio">
-        <img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375">
-      </a>
-      <a class="header__buscar" href="/coberturas#buscar" aria-label="Buscar coberturas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Buscar</span></a>
-      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="nav" id="nav" aria-label="Navegación principal">
-        <ul class="nav__list">
-          <li><a href="/noticias">Noticias</a></li>
-          <li><a href="/coberturas">Coberturas</a></li>
-          <li><a href="/#videos">Videos</a></li>
-          <li><a href="/#nosotros">Nosotros</a></li>
-          <li><a href="/#servicios">Servicios</a></li>
-          <li><a href="/#contacto" class="nav__cta">Contratar</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+${marco.antes}
 
   <main id="contenido" class="pub">
 ${cuerpo}
@@ -158,11 +202,12 @@ ${cuerpo}
   <footer class="footer">
     <div class="container footer__inner">
       <img src="/assets/img/logo/logo-reddeportivatv.jpg" alt="RedDeportivaTV" width="834" height="375" class="footer__logo" loading="lazy">
-      <p class="footer__text">Fotografía deportiva · Resúmenes · Transmisiones en vivo</p>
+      <p class="footer__text">Fotografía deportiva, resúmenes y transmisiones en vivo desde Ciudad del Este</p>
       <div class="footer__social" id="footerSocial"></div>
       <p class="footer__copy">© <span id="year">${new Date().getUTCFullYear()}</span> RedDeportivaTV. Todos los derechos reservados.</p>
     </div>
   </footer>
+${marco.inferior}
 
   <dialog class="lightbox" id="lightbox" aria-label="Foto ampliada">
     <button class="lightbox__close" id="lightboxClose" aria-label="Cerrar">&times;</button>
@@ -421,7 +466,7 @@ export function formularioBusqueda(f, cat, { compacto = false } = {}) {
   for (let a = anioActual; a >= anioActual - 15; a--) anios.push(a);
 
   return `
-      <form class="buscador${compacto ? " buscador--compacto" : ""}" action="/coberturas" method="get" role="search">
+      <form class="buscador${compacto ? " buscador--compacto" : ""}" id="buscar" action="/coberturas" method="get" role="search">
         ${f.orden && f.orden !== "fecha" ? `<input type="hidden" name="orden" value="${esc(f.orden)}">` : ""}
         <label class="buscador__etiqueta" for="q">Buscá tus fotos y videos</label>
         <div class="buscador__fila">

@@ -594,6 +594,33 @@ export async function listarNoticias(ctx, { limite = 9, offset = 0, excluir = nu
 }
 
 /* =========================================================
+   Portada: últimos partidos con fotos publicadas, con su resultado y la
+   cantidad de fotos (columna lateral «Partidos con fotos» y marcador de la
+   cobertura destacada). Solo lectura de lo público, igual que el resto.
+   ========================================================= */
+export async function partidosConFotos(ctx, cat, limite = 5) {
+  const cfg = requerirConfig(ctx);
+  const columnas = "slug,fecha,campeonato_id,categoria_id,partido:partidos(equipo_local,equipo_visitante,goles_local,goles_visitante),fotos(id)";
+  const filas = await consultar(cfg, "albumes?tipo=eq.partido&fotos_disponibles=eq.true&partido_id=not.is.null&select=" +
+    encodeURIComponent(columnas) + "&order=fecha.desc.nullslast&limit=" + Math.min(Math.max(limite, 1), 12));
+  return filas.filter((f) => f.partido).map((f) => {
+    const camp = cat.campeonato[f.campeonato_id];
+    const categ = cat.categoria[f.categoria_id];
+    return {
+      slug: f.slug,
+      fecha: f.fecha,
+      campeonato: camp ? camp.nombre : "",
+      categoria: categ ? categ.nombre : "",
+      local: f.partido.equipo_local,
+      visitante: f.partido.equipo_visitante,
+      golesLocal: f.partido.goles_local,
+      golesVisitante: f.partido.goles_visitante,
+      fotos: Array.isArray(f.fotos) ? f.fotos.length : 0
+    };
+  });
+}
+
+/* =========================================================
    Portada: campeonatos con coberturas publicadas (RLS: solo lo público),
    con la portada de su cobertura más reciente y la cantidad.
    ========================================================= */

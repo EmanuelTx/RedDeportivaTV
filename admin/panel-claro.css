@@ -1,0 +1,192 @@
+/* =========================================================
+   Panel RedDeportivaTV — «Mesa de trabajo clara» (diciembre 2026)
+   Fondo claro y texto negro, letra base más grande, una sola acción roja
+   por pantalla. Solo cambia el aspecto: no toca el funcionamiento.
+   Se carga después de admin.css y reasigna sus variables de color
+   (admin.css usa --black para fondos y --white para el texto).
+   ========================================================= */
+
+body.admin {
+  --black: #f3f3f3;      /* fondo de la hoja */
+  --black-2: #ffffff;    /* tarjetas y bloques */
+  --black-3: #ececec;
+  --line: #d4d4d4;
+  --white: #111111;      /* texto */
+  --gray: #4f4f4f;
+  --gray-2: #5f5f5f;
+  --red: #d10512;
+  --red-dark: #a8040f;
+  --radius: 10px;
+  --ok-fondo: #e7f5ec;   --ok-borde: #9fd3b3;   --ok-texto: #0f7a3a;
+  --aviso-fondo: #fff4d6; --aviso-borde: #e8c766; --aviso-texto: #6b4b00;
+  --error: #b3141d;      --error-fondo: #fde8e8; --error-borde: #e5a3a3;
+  --info-fondo: #e8f1fb; --info-borde: #9cc0e6;
+  --foco: 3px solid #111;
+  background: var(--black); color: var(--white);
+  font-size: 1.1875rem;  /* 19 px */
+  color-scheme: light;
+}
+.admin .principal { max-width: 1120px; padding-top: 2rem; }
+
+/* ---------- Texto blanco donde el fondo sigue siendo rojo, verde u oscuro ---------- */
+.admin .btn--primary, .admin .btn--publicar, .admin .btn--vivo, .admin .btn--facebook, .admin .btn--peligro-lleno,
+.admin .paso__numero, .admin .foto__sello, .admin .estado--vivo, .admin .rap-mini__sello, .admin .rap-mini__quitar,
+.admin .rap-mini__ok, .admin .rap-listo__marca, .admin .acceso--principal, .admin .acceso--principal strong { color: #fff; }
+.admin .rap-listo--borrador .rap-listo__marca { color: #111; }
+.admin .btn--primary:focus-visible, .admin .btn--publicar:focus-visible { outline-color: #111; }
+
+/* ---------- Barra superior: negra, como la web ---------- */
+.admin .barra { background: #000; border-bottom: 0; color: #fff; min-height: 64px; }
+.admin .barra__menu { color: #fff; }
+.admin .barra__usuario { color: #cfcfcf; }
+.admin .barra .btn--sec { background: #000; color: #fff; border: 1px solid #555; }
+.admin .barra .btn--sec:hover { border-color: #fff; }
+.admin .barra a:focus-visible, .admin .barra button:focus-visible { outline-color: #fff; }
+@media (min-width: 821px) { .admin .barra-acciones { top: 64px; } }
+
+/* ---------- Menú ---------- */
+.admin .menu { background: #fff; border-right: 1px solid var(--line); }
+.admin .menu a {
+  font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; text-transform: none; letter-spacing: 0;
+  color: #111; padding: .7rem 1.25rem; min-height: 48px; display: flex; align-items: center;
+}
+.admin .menu a:hover { background: #f3f3f3; }
+.admin .menu a.activo { background: #f3f3f3; border-left-color: var(--red); font-weight: 700; }
+.admin .menu__destacado { background: #fdeced; color: #a8040f; font-weight: 700; }
+.admin .menu__grupo { color: var(--gray-2); }
+@media (max-width: 820px) { .admin .menu { top: 64px; } }
+
+/* ---------- Botones: una lógica en todo el panel ---------- */
+.admin .btn { border-radius: 8px; font-weight: 700; }
+.admin .btn--sec { background: #fff; color: #111; border: 2px solid #111; }
+.admin .btn--sec:hover { background: #f3f3f3; border-color: #111; }
+.admin .btn--peligro { background: #fff; color: #b3141d; border: 2px solid #e5a3a3; }
+.admin .btn--peligro:hover { background: #fde8e8; color: #8e0f16; }
+.admin .volver { background: #fff; border: 2px solid var(--line); color: #111; }
+.admin .volver:hover, .admin .volver:focus-visible { border-color: #111; }
+
+/* ---------- Títulos y textos ---------- */
+.admin .guia { color: #3a3a3a; font-size: 1.15rem; }
+.admin .encabezado h1, .admin .cabecera h1 { font-size: clamp(2.1rem, 5vw, 2.8rem); }
+.admin .nota, .admin .campo__ayuda { color: var(--gray-2); }
+.admin .error, .admin .login__mensaje { color: #b3141d; }
+.admin .login__mensaje--ok { color: #0f7a3a; }
+.admin .login__olvide { color: #111; }
+.admin .login__guia { color: #3a3a3a; }
+
+/* ---------- Bloques, pasos y tarjetas ---------- */
+.admin .bloque, .admin .paso, .admin .rap-paso, .admin .vacio-guia, .admin .rap-estado, .admin .login {
+  background: #fff; border: 2px solid var(--line);
+}
+.admin .rap-estado { border-left: 6px solid #0f7a3a; }
+.admin .login { border-top: 6px solid var(--red); }
+.admin .paso__numero { background: #111; width: 40px; height: 40px; font-size: 1.35rem; }
+.admin .paso__titulo, .admin .rap-paso h2 { font-size: 1.65rem; }
+.admin .zona-peligro { border-color: #e5a3a3; background: #fff; }
+.admin .opcional > summary::before { border: 2px solid #111; }
+
+/* ---------- Campos ---------- */
+.admin input[type=text], .admin input[type=email], .admin input[type=password], .admin input[type=url],
+.admin input[type=search], .admin input[type=number], .admin input[type=date], .admin input[type=time],
+.admin input[type=datetime-local], .admin select, .admin textarea {
+  min-height: 54px; background: #fff; color: #111; border: 2px solid #9c9c9c; border-radius: 8px; color-scheme: light;
+}
+.admin input:focus, .admin select:focus, .admin textarea:focus { border-color: #111; box-shadow: 0 0 0 3px rgba(209, 5, 18, .25); }
+.admin input[readonly] { background: #f3f3f3; color: #4f4f4f; }
+.admin .campo__etiqueta { font-weight: 700; font-size: 1.05rem; }
+.admin .zona-subida { background: #fff; border-color: #9c9c9c; }
+.admin .zona-subida:hover, .admin .zona-subida--encima { background: #fdeced; border-color: var(--red); }
+
+/* Opciones grandes (campeonato, categoría…) */
+.admin .rap-opcion { background: #fff; color: #111; border: 2px solid var(--line); border-radius: 8px; }
+.admin .rap-opcion:hover { border-color: #111; }
+.admin .rap-opcion--activa { background: #fdeced; border-color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
+.admin .rap-errores { color: #6b4b00; }
+
+/* ---------- Estados: chips claros con punto ---------- */
+.admin .estado { display: inline-flex; align-items: center; gap: 6px; padding: .2em .75em; background: #f3f3f3; border-color: transparent; color: #3a3a3a; }
+.admin .estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.admin .estado--publicada, .admin .estado--f-disponible, .admin .estado--v-disponible { background: #e7f5ec; color: #0f7a3a; }
+.admin .estado--publicando, .admin .estado--despublicando,
+.admin .estado--f-preparacion, .admin .estado--v-edicion { background: #fff4d6; color: #6b4b00; }
+.admin .estado--vivo { background: var(--red); }
+.admin .estado--vencida { color: #5f5f5f; }
+
+/* ---------- Mensajes ---------- */
+.admin .alerta { color: #111; }
+.admin .alerta--suave { background: #fff9e8; border-color: #e8c766; }
+.admin .fila--alerta { background: #fff9e8; }
+.admin .tabla tr.fila--alerta { border-color: #e8c766; }
+.admin .aviso { color: #0b3d1f; box-shadow: 0 6px 24px rgba(0, 0, 0, .15); }
+.admin .aviso--error { color: #6b0a10; }
+
+/* ---------- Tablas y listas ---------- */
+.admin .tabla-envoltura { background: #fff; border: 2px solid var(--line); }
+.admin .tabla th { background: #fff; color: #4f4f4f; }
+.admin .tabla td { border-color: #e6e6e6; }
+@media (max-width: 820px) {
+  .admin .tabla-envoltura { background: none; border: 0; }
+  .admin .tabla tr { background: #fff; border: 2px solid var(--line); }
+}
+.admin .foto { background: #fff; border: 2px solid var(--line); }
+.admin .foto--portada { border-color: var(--red); }
+
+/* ---------- Barras de Guardar / Publicar ---------- */
+.admin .barra-acciones, .admin .rap-acciones { background: #f3f3f3; }
+@media (max-width: 820px) {
+  .admin .barra-acciones, .admin .rap-acciones { background: #fff; border-top: 2px solid #111; }
+}
+
+/* ---------- Ventanas ---------- */
+.admin .dlg { background: #fff; border: 2px solid var(--line); border-top: 6px solid var(--red); }
+.admin .dlg::backdrop { background: rgba(0, 0, 0, .55); }
+.admin .dlg__cabeza, .admin .acciones--pie { background: #fff; }
+.admin .tarjeta-og { color: #e4e6eb; }   /* simula la vista de Facebook (oscura) */
+
+/* ---------- Inicio: «¿Qué querés hacer hoy?» ---------- */
+.admin .accesos:not(.accesos--secundarios) {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px;
+}
+.admin .accesos:not(.accesos--secundarios) .acceso--principal { grid-row: span 2; min-height: 300px; align-content: end; }
+.admin .acceso {
+  position: relative; background: #fff; border: 2px solid var(--line); border-radius: 10px; color: #111;
+  padding: 1.4rem 1.5rem; min-height: 140px; gap: .4rem; align-content: end;
+}
+.admin .acceso:hover, .admin .acceso:focus-visible { border-color: #111; }
+.admin .acceso strong { font-size: 1.85rem; }
+.admin .acceso span { color: #4f4f4f; font-size: 1.05rem; }
+.admin .acceso.acceso--principal { background: var(--red); border-color: var(--red); color: #fff; }
+.admin .acceso--principal strong { font-size: clamp(2.3rem, 4vw, 3rem); }
+.admin .acceso--principal span { color: #ffe1e3; font-size: 1.2rem; }
+.admin .acceso--principal:hover, .admin .acceso--principal:focus-visible { background: var(--red-dark); border-color: var(--red-dark); }
+.admin .acceso--principal:focus-visible { outline-color: #111; }
+/* Ícono de cada tarea (dibujado con CSS: no cambia el HTML del panel) */
+.admin .acceso::before {
+  content: ""; position: absolute; top: 1.3rem; left: 1.5rem; width: 36px; height: 36px; background: currentColor;
+  -webkit-mask: var(--icono-tarea) center / contain no-repeat; mask: var(--icono-tarea) center / contain no-repeat;
+}
+.admin .acceso--principal::before { width: 60px; height: 60px; }
+.admin .acceso[href="#/publicar"] { --icono-tarea: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E"); }
+.admin .acceso[href="#/noticias/nuevo"], .admin .acceso[href="#/noticias"] { --icono-tarea: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h11l3 3v15H5z'/%3E%3Cpath d='M8 9h8M8 13h8M8 17h5'/%3E%3C/svg%3E"); }
+.admin .acceso[href="#/envivo"] { --icono-tarea: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5'/%3E%3C/svg%3E"); }
+.admin .acceso[href="#/coberturas"], .admin .acceso[href="#/dias"] { --icono-tarea: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='m3 16 5-5 4 4 3-3 6 6'/%3E%3C/svg%3E"); }
+.admin .accesos--secundarios .acceso { min-height: 110px; padding-left: 4.6rem; align-content: center; }
+.admin .accesos--secundarios .acceso::before { top: 50%; margin-top: -16px; width: 32px; height: 32px; }
+.admin .accesos--secundarios .acceso strong { font-size: 1.4rem; }
+.admin .recientes a span { color: #4f4f4f; }
+
+@media (max-width: 820px) {
+  body.admin { font-size: 1.125rem; }
+  .admin .principal { padding-top: 1.5rem; }
+  .admin .accesos:not(.accesos--secundarios) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .admin .accesos:not(.accesos--secundarios) .acceso--principal { grid-column: 1 / -1; grid-row: auto; min-height: 200px; }
+  .admin .acceso { min-height: 140px; padding: 1.1rem; padding-top: 4rem; }
+  .admin .acceso::before { left: 1.1rem; top: 1.1rem; }
+  .admin .acceso strong { font-size: 1.45rem; }
+  .admin .acceso span { font-size: 1rem; }
+  .admin .accesos--secundarios .acceso { padding: 1rem 1rem 1rem 4rem; min-height: 84px; }
+  .admin .accesos--secundarios .acceso::before { left: 1rem; }
+}
+@media (max-width: 380px) {
+  .admin .accesos:not(.accesos--secundarios) { grid-template-columns: minmax(0, 1fr); }
+}

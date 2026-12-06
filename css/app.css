@@ -1,0 +1,404 @@
+/* =========================================================
+   RedDeportivaTV — Dirección C «App deportiva»
+   Estructura de aplicación: menú lateral fijo en computadora, riel de
+   íconos en tablet, y en el celular barra superior con buscador + barra
+   inferior con los cuatro accesos principales (respeta el área segura del
+   iPhone y nunca tapa contenido).
+   Se carga después de las demás hojas: solo afina y reemplaza estilos.
+   Sin 100vh (en Safari del iPhone tapa contenido con las barras).
+   ========================================================= */
+
+:root {
+  --capa: #151515;
+  --capa-2: #1f1f1f;
+  --linea-c: #2b2b2b;
+  --gris-c: #a3a3a3;
+  --radio: 12px;
+  --radio-chico: 8px;
+  --lado: 232px;
+  --borde-app: 32px;          /* margen lateral del contenido */
+  --barra: 64px;              /* barra inferior del celular */
+  --arriba-h: 80px;           /* barra superior (para anclas) */
+}
+body.app { --header-h: 0px; padding-left: var(--lado); background: #000; }
+html { scroll-padding-top: calc(var(--arriba-h) + 8px); }
+
+.ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------
+   1. MENÚ LATERAL
+   --------------------------------------------------------- */
+.lado {
+  position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: var(--lado);
+  display: flex; flex-direction: column; gap: 6px; padding: 22px 14px 18px;
+  background: #000; border-right: 1px solid var(--linea-c); overflow-y: auto; scrollbar-width: none;
+}
+.lado__logo { display: block; margin: 0 8px 22px; }
+.lado__logo img { height: 48px; width: auto; }
+.lado__lista { display: grid; gap: 4px; }
+.lado__item {
+  display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px;
+  border-radius: 10px; font-weight: 600; color: #d6d6d6; text-decoration: none;
+}
+.lado__item:hover { background: var(--capa); color: #fff; }
+.lado__item[aria-current] { background: var(--capa-2); color: #fff; box-shadow: inset 3px 0 0 var(--red); }
+.lado__item[aria-current] .ic { color: var(--red); }
+.lado__pie {
+  margin: auto 0 0; padding: 14px 12px 0; border-top: 1px solid var(--linea-c);
+  color: var(--gris-c); font-size: .92rem; line-height: 1.4;
+}
+.lado__pie a { display: block; margin-top: 4px; color: #fff; font-weight: 700; text-decoration: none; }
+.lado__pie a:hover { color: var(--red); }
+
+/* ---------------------------------------------------------
+   2. BARRA SUPERIOR (buscador)
+   --------------------------------------------------------- */
+.arriba {
+  position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px;
+  padding: 14px var(--borde-app); background: #000; border-bottom: 1px solid #0f0f0f;
+}
+.arriba__logo { display: none; flex: none; }
+.arriba__logo img { height: 36px; width: auto; }
+.arriba__buscar {
+  flex: 1; min-width: 0; max-width: 680px; display: flex; align-items: center; gap: 10px; height: 52px;
+  padding: 0 6px 0 16px; background: var(--capa); border: 1px solid var(--linea-c); border-radius: 26px; color: var(--gris-c);
+}
+.arriba__buscar:focus-within { border-color: #fff; }
+.arriba__buscar input {
+  flex: 1; min-width: 0; width: 100%; height: 100%; background: none; border: 0; color: #fff;
+  font: 500 1rem var(--font-body); outline: none;
+}
+.arriba__buscar input::placeholder { color: var(--gris-c); opacity: 1; }
+.arriba__buscar input::-webkit-search-cancel-button { filter: invert(1); }
+.arriba__buscar button {
+  flex: none; min-height: 40px; padding: 0 18px; border: 0; border-radius: 20px; cursor: pointer;
+  background: var(--red); color: #fff; font: 700 .95rem var(--font-body);
+}
+.arriba__buscar button:hover { background: var(--red-dark); }
+.arriba__menu {
+  display: none; flex: none; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--linea-c); border-radius: 10px; background: var(--capa); color: #fff; cursor: pointer;
+}
+.arriba--solo { justify-content: center; }
+.arriba--solo .arriba__logo { display: block; }
+
+/* ---------------------------------------------------------
+   3. BARRA INFERIOR (solo celular)
+   --------------------------------------------------------- */
+.inferior { display: none; }
+
+/* ---------------------------------------------------------
+   4. PORTADA
+   --------------------------------------------------------- */
+.inicio__grilla {
+  display: grid; gap: 0 28px; padding: 4px var(--borde-app) 8px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-areas:
+    "chips     lateral"
+    "destacado lateral"
+    "noticias  lateral"
+    "fotos     lateral"
+    "videos    lateral";
+  grid-template-rows: auto auto auto auto 1fr;
+  align-items: start;
+}
+.inicio__chips { grid-area: chips; min-width: 0; }
+.inicio__destacado { grid-area: destacado; min-width: 0; }
+.inicio__noticias { grid-area: noticias; }
+.inicio__fotos { grid-area: fotos; }
+.inicio__videos { grid-area: videos; }
+.inicio__lateral { grid-area: lateral; display: grid; gap: 18px; padding-top: 4px; }
+
+/* Accesos a campeonatos */
+.chips-camp { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 16px; }
+.chips-camp::-webkit-scrollbar { display: none; }
+.chips-camp a {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px 0 12px;
+  border: 1px solid var(--linea-c); border-radius: 22px; background: var(--capa);
+  font-weight: 600; font-size: .95rem; color: #e6e6e6; text-decoration: none;
+}
+.chips-camp a .ic { width: 18px; height: 18px; color: var(--red); }
+.chips-camp a:hover { border-color: #fff; color: #fff; }
+.chips-camp .chips-camp__todo { background: #fff; color: #000; border-color: #fff; padding-left: 16px; }
+.chips-camp .chips-camp__todo:hover { color: #000; background: #e6e6e6; }
+
+/* Cobertura destacada: foto completa (sin recortes) + resultado */
+.destacado { background: var(--capa); border: 1px solid var(--linea-c); border-radius: var(--radio); overflow: hidden; }
+.destacado__foto { display: block; background: #000; }
+.destacado__foto img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
+.partido-c {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
+  padding: 20px 24px 4px;
+}
+.partido-c__equipo { font: 700 clamp(1.15rem, 2.4vw, 1.7rem)/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.partido-c__equipo--der { text-align: right; }
+.partido-c__goles { font: 800 clamp(2.2rem, 4.6vw, 3.1rem)/1 var(--font-display); text-align: center; white-space: nowrap; }
+.partido-c__goles i { font-style: normal; color: var(--gris-c); margin: 0 .12em; }
+.partido-c__goles small { display: block; margin-top: 4px; font: 600 .8rem var(--font-body); color: var(--gris-c); letter-spacing: 0; }
+.destacado__info {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 20px; padding: 16px 24px 22px;
+}
+.destacado__info > * { grid-column: 1; margin: 0; }
+.destacado__etiqueta { color: var(--gris-c); font-weight: 600; font-size: .92rem; }
+.destacado__titulo { font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.02; }
+.destacado__titulo a { color: inherit; text-decoration: none; }
+.destacado__titulo a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.destacado__detalle { color: #cfcfcf; }
+.destacado .destacado__boton { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+.btn .ic { width: 20px; height: 20px; }
+
+/* Módulos */
+.modulo { margin-top: 36px; min-width: 0; }
+.modulo__cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.modulo__titulo { font-size: clamp(1.5rem, 2.6vw, 1.8rem); }
+.modulo__ver { flex: none; color: var(--gris-c); font-weight: 600; text-decoration: none; padding: 8px 0; }
+.modulo__ver:hover { color: #fff; text-decoration: underline; }
+
+/* Noticias: una grande + filas compactas */
+.noticias--portada { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.noticias--portada[data-cantidad="1"] { grid-template-columns: minmax(0, 1fr); }
+.noticias--portada .noticia:first-child { grid-row: 1 / span 3; }
+.noticias--portada .noticia:first-child .noticia__media { aspect-ratio: 4 / 3; }
+.noticias--portada .noticia:first-child .noticia__titulo { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1; }
+.noticias--portada .noticia:not(:first-child) .noticia__enlace { flex-direction: row; align-items: center; gap: 14px; padding: 12px; }
+.noticias--portada .noticia:not(:first-child) .noticia__media { flex: 0 0 96px; aspect-ratio: 1; border-radius: var(--radio-chico); }
+.noticias--portada .noticia:not(:first-child) .noticia__cuerpo { padding: 0; gap: 4px; }
+.noticias--portada .noticia:not(:first-child) .noticia__titulo { font-size: 1.18rem; line-height: 1.1; }
+.noticias--portada .noticia:not(:first-child) .noticia__texto,
+.noticias--portada .noticia:not(:first-child) .noticia__mas { display: none; }
+
+/* Últimas fotos: fila deslizable de álbumes */
+.tarjetas--portada {
+  display: grid; grid-auto-flow: column; grid-template-columns: none;
+  grid-auto-columns: minmax(250px, calc((100% - 28px) / 3)); gap: 14px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent;
+  padding-bottom: 8px;
+}
+.tarjetas--portada > * { scroll-snap-align: start; }
+.gallery__grid { gap: 10px; }
+.gallery__item { border-radius: var(--radio-chico); }
+
+/* Columna lateral: partidos y campeonatos */
+.panel-c { background: var(--capa); border: 1px solid var(--linea-c); border-radius: var(--radio); overflow: hidden; }
+.panel-c__titulo { padding: 14px 16px; font-size: 1.25rem; border-bottom: 1px solid var(--linea-c); }
+.panel-c__pie { display: block; padding: 14px 16px; border-top: 1px solid var(--linea-c); color: #fff; font-weight: 600; text-decoration: none; }
+.panel-c__pie:hover { background: var(--capa-2); }
+/* Respaldo sin base (tarjetas de js/data.js): filas compactas dentro del panel */
+.panel-c .champs__grid { display: grid; gap: 0; padding: 0; grid-template-columns: minmax(0, 1fr); }
+.panel-c .champ {
+  min-height: 0; padding: 14px 16px; margin: 0; border: 0; border-bottom: 1px solid var(--linea-c);
+  border-radius: 0; background: none; box-shadow: none; transform: none; display: grid; gap: 4px;
+}
+.panel-c .champ::before, .panel-c .champ::after, .panel-c .champ__bg, .panel-c .champ__demo { display: none; }
+.panel-c .champ h3 { font-size: 1.2rem; line-height: 1.1; margin: 0; }
+.panel-c .champ p { margin: 0; color: var(--gris-c); font-size: .9rem; line-height: 1.35; }
+.panel-c .champ__status { justify-self: start; margin: 0; font-size: .72rem; }
+.panel-c .champ__link { justify-self: start; margin-top: 4px; }
+
+.resultado-c {
+  display: grid; gap: 4px; padding: 12px 16px 14px; border-bottom: 1px solid var(--linea-c);
+  color: #fff; text-decoration: none;
+}
+.resultado-c:last-child { border-bottom: 0; }
+.resultado-c:hover { background: var(--capa-2); }
+.resultado-c__torneo { color: var(--gris-c); font-size: .86rem; font-weight: 600; margin-bottom: 2px; }
+.resultado-c__fila { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.resultado-c__fila span { min-width: 0; overflow-wrap: anywhere; }
+.resultado-c__fila b { font: 800 1.25rem/1.2 var(--font-display); }
+.resultado-c__fila--pierde { color: var(--gris-c); }
+.resultado-c__fotos { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .9rem; font-weight: 600; }
+.resultado-c__fotos .ic { width: 16px; height: 16px; color: var(--red); }
+
+.lista-camp__item {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--linea-c);
+  color: #fff; text-decoration: none;
+}
+.lista-camp__item:last-child { border-bottom: 0; }
+.lista-camp__item:hover { background: var(--capa-2); }
+.lista-camp__foto {
+  flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radio-chico);
+  overflow: hidden; background: var(--capa-2); color: var(--red);
+}
+.lista-camp__foto img { width: 100%; height: 100%; object-fit: cover; }
+.lista-camp__texto { display: grid; min-width: 0; line-height: 1.25; }
+.lista-camp__texto strong { font-weight: 600; overflow-wrap: anywhere; }
+.lista-camp__texto span { color: var(--gris-c); font-size: .88rem; }
+
+/* Videos de la portada */
+.inicio__videos .videos__grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.video { border-radius: var(--radio); overflow: hidden; background: var(--capa); border-color: var(--linea-c); }
+
+/* Secciones institucionales: más compactas dentro del marco */
+body.app .section { padding-block: clamp(2.5rem, 6vw, 4rem); }
+body.app .container { padding-inline: var(--borde-app); }
+.about__chips li, .service { border-radius: var(--radio-chico); }
+.service { background: var(--capa); border-color: var(--linea-c); }
+body.app .contact { border-radius: var(--radio); margin: clamp(1.5rem, 4vw, 2.5rem) var(--borde-app) 0; }
+.footer { margin-top: clamp(2rem, 5vw, 3rem); padding: 2rem 0 1.75rem; }
+.footer__logo { height: 44px; }
+
+/* ---------------------------------------------------------
+   5. PIEZAS COMUNES CON ESTILO C (botones, tarjetas, noticias)
+   --------------------------------------------------------- */
+.btn { border-radius: 10px; gap: 10px; }
+.tarjeta, .noticia { background: var(--capa); border-color: var(--linea-c); border-radius: var(--radio); overflow: hidden; }
+.tarjeta__media img { aspect-ratio: 3 / 2; }
+.tarjeta__media { aspect-ratio: 3 / 2; }
+.tarjeta__media::after { display: none; }
+.tarjeta__media--video::after { display: block; }
+.tarjeta__enlace::after { display: none; }
+.tarjeta__cuerpo { padding: 14px 16px 16px; }
+.tarjeta__fecha, .noticia__fecha { color: var(--gris-c); font-weight: 600; font-size: .86rem; text-transform: none; letter-spacing: 0; }
+.tarjeta__fecha::before { display: none; }
+.tarjeta__titulo { font-size: 1.32rem; line-height: 1.08; }
+.tarjeta__cuenta {
+  left: auto; right: 10px; bottom: 10px; padding: 4px 11px; border-radius: 16px; clip-path: none;
+  background: rgba(0, 0, 0, .8); font: 700 .88rem var(--font-body); letter-spacing: 0; text-transform: none;
+}
+.ind { border-radius: 6px; }
+.noticia__titulo { font-size: clamp(1.3rem, 2.4vw, 1.55rem); }
+.noticia__mas::after { content: none; }
+.noticia__mas { color: #fff; }
+@media (hover: hover) {
+  .tarjeta:hover, .noticia:hover { border-color: #5a5a5a; }
+  .tarjeta:hover .tarjeta__media img { transform: none; }
+}
+.tarjeta:focus-within, .noticia:focus-within { border-color: #fff; }
+
+/* ---------------------------------------------------------
+   6. PÁGINAS INTERNAS (noticia, coberturas, cobertura, campeonato, búsqueda)
+   --------------------------------------------------------- */
+body.app .pub { padding: clamp(1rem, 3vw, 1.75rem) 0 clamp(3rem, 7vw, 4.5rem); min-height: 0; }
+body.app .pub .container { margin-inline: 0; }
+.migas ol { margin-bottom: 1rem; font-size: .92rem; }
+.migas li:not(:last-child)::after { color: #5a5a5a; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 0; padding: 5px 12px; border-radius: 16px;
+  background: var(--capa-2); color: #e6e6e6; font-size: .82rem; letter-spacing: .06em;
+}
+.eyebrow::before { display: none; }
+.pub__titulo { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1; }
+.pub__meta { color: var(--gris-c); }
+.pub__portada { border-top: 0; border-radius: var(--radio); overflow: hidden; }
+.pub__contenido p { max-width: 70ch; }
+
+/* Marcador del partido: placa redondeada, sin cortes inclinados */
+.marcador {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; padding: 16px 18px;
+  background: var(--capa); border: 1px solid var(--linea-c); border-radius: var(--radio);
+}
+.marcador__equipo, .marcador__equipo:last-child { background: none; border: 0; padding: 0; clip-path: none; }
+.marcador__resultado { margin: 0; padding: 6px 16px; border-radius: 10px; clip-path: none; }
+@media (max-width: 600px) {
+  .marcador { padding: 12px; gap: 8px; }
+  .marcador__equipo, .marcador__equipo:last-child { padding: 0; }
+  .marcador__resultado { margin: 0; padding: 4px 10px; }
+}
+
+.compartir__btn { border-radius: 10px; }
+.cob-video__marco { border-top: 0; border-radius: var(--radio); overflow: hidden; }
+.cob-aviso { border-radius: var(--radio); border-left-width: 1px; background: var(--capa); }
+
+/* Buscador de fotos */
+.buscador { background: var(--capa); border: 1px solid var(--linea-c); border-top: 1px solid var(--linea-c); border-radius: var(--radio); }
+.buscador__campo { border-radius: 10px; background-color: #000; }
+.buscador__campo:focus { border-color: #fff; }
+.buscador__boton { border-radius: 10px; }
+.filtros__boton, .filtros__panel select, .filtros__panel input { border-radius: 10px; }
+.chips a, .orden-chips a, .archivo-chips a { border-radius: 20px; background: var(--capa); }
+.sin-resultados { background: var(--capa); border-radius: var(--radio); }
+
+/* Lista de partidos de una cobertura del día / campeonato */
+.partido { background: var(--capa); border-color: var(--linea-c); border-radius: var(--radio); overflow: hidden; }
+.partido__enlace:hover { background: var(--capa-2); }
+.partido__numero { color: var(--gris-c); }
+.dia__jornada::before { clip-path: none; width: 4px; border-radius: 2px; }
+
+/* ---------------------------------------------------------
+   7. TABLET: riel de íconos (861–1179 px)
+   --------------------------------------------------------- */
+@media (max-width: 1179px) {
+  :root { --lado: 88px; --borde-app: 24px; }
+  .lado { align-items: center; padding: 18px 8px; }
+  .lado__logo { margin: 0 0 18px; }
+  .lado__logo img { height: 30px; }
+  .lado__item { flex-direction: column; justify-content: center; gap: 4px; width: 72px; min-height: 64px; padding: 8px 0; font-size: .74rem; text-align: center; }
+  .lado__item[aria-current] { box-shadow: inset 0 -3px 0 var(--red); }
+  .lado__pie { display: none; }
+
+  .inicio__grilla {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "chips" "destacado" "noticias" "fotos" "lateral" "videos";
+    grid-template-rows: none;
+  }
+  .inicio__lateral { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; margin-top: 36px; }
+}
+
+/* ---------------------------------------------------------
+   8. CELULAR (≤ 860 px): menú desplegable + barra inferior
+   --------------------------------------------------------- */
+@media (max-width: 860px) {
+  :root { --borde-app: 16px; --arriba-h: 64px; }
+  body.app { padding-left: 0; padding-bottom: calc(var(--barra) + env(safe-area-inset-bottom)); }
+
+  /* El menú lateral pasa a ser un panel que se abre con ☰ */
+  .lado {
+    width: min(300px, 86vw); z-index: 120; align-items: stretch; padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-100%); visibility: hidden; transition: transform .28s var(--ease), visibility .28s;
+  }
+  .lado.is-open { transform: none; visibility: visible; }
+  .lado__logo { margin: 0 8px 18px; }
+  .lado__logo img { height: 40px; }
+  .lado__item { flex-direction: row; justify-content: flex-start; gap: 14px; width: auto; min-height: 52px; padding: 0 12px; font-size: 1.05rem; text-align: left; }
+  .lado__item[aria-current] { box-shadow: inset 3px 0 0 var(--red); }
+  .lado__pie { display: block; }
+
+  .arriba { gap: 10px; padding: 10px var(--borde-app); padding-left: max(var(--borde-app), env(safe-area-inset-left)); padding-right: max(var(--borde-app), env(safe-area-inset-right)); }
+  .arriba__logo { display: block; }
+  .arriba__logo img { height: 32px; }
+  .arriba__buscar { height: 44px; padding: 0 12px; gap: 8px; }
+  .arriba__buscar .ic { width: 18px; height: 18px; }
+  .arriba__buscar button { display: none; } /* Enter / «Buscar» del teclado envían la búsqueda */
+  .arriba__menu { display: grid; }
+
+  .inferior {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; z-index: 70; left: 0; right: 0; bottom: 0;
+    background: #0d0d0d; border-top: 1px solid var(--linea-c);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .inferior a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: var(--barra);
+    color: var(--gris-c); font-size: .78rem; font-weight: 600; text-decoration: none;
+  }
+  .inferior a[aria-current] { color: #fff; box-shadow: inset 0 3px 0 var(--red); }
+  .inferior a:focus-visible { outline-offset: -3px; }
+
+  /* Portada */
+  .inicio__grilla { padding-top: 2px; }
+  .chips-camp { margin-right: calc(-1 * var(--borde-app)); padding-right: var(--borde-app); }
+  .inicio__destacado { margin-inline: calc(-1 * var(--borde-app)); }
+  .destacado { border-radius: 0; border-inline: 0; }
+  .partido-c { padding: 16px 16px 2px; gap: 8px; }
+  .destacado__info { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 18px; }
+  .destacado .destacado__boton { grid-column: 1; grid-row: auto; width: 100%; min-height: 52px; margin-top: 10px; font-size: 1.05rem; }
+  .modulo { margin-top: 30px; }
+  .noticias--portada { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .noticias--portada .noticia:first-child { grid-row: auto; }
+  .noticias--portada .noticia:first-child .noticia__media { aspect-ratio: 16 / 10; }
+  .noticias--portada .noticia:not(:first-child) .noticia__media { flex-basis: 84px; order: 2; }
+  .tarjetas--portada { grid-auto-columns: 78%; margin-right: calc(-1 * var(--borde-app)); padding-right: var(--borde-app); scroll-padding-left: 0; scrollbar-width: none; }
+  .inicio__lateral { margin-top: 30px; }
+  body.app .contact { margin-inline: 0; border-radius: 0; }
+}
+
+@media (max-width: 380px) {
+  .arriba { gap: 8px; }
+  .arriba__logo img { height: 28px; }
+  .arriba__buscar { padding: 0 12px; }
+  .arriba__buscar .ic { display: none; } /* la lupa ya está en la barra inferior */
+  .partido-c__goles { font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lado { transition: none; }
+}

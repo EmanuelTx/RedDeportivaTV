@@ -252,6 +252,19 @@
     if (ancho && ancho.addEventListener) ancho.addEventListener("change", function (m) { if (m.matches) set(false); });
   }
 
+  /* ---------- «Buscar» de la barra inferior: lleva al buscador de arriba sin cambiar de página ---------- */
+  function setupBuscarRapido() {
+    var campo = $("#qArriba");
+    document.querySelectorAll("[data-buscar]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (!campo) return; // sin buscador arriba: sigue el enlace a /coberturas#buscar
+        e.preventDefault();
+        window.scrollTo(0, 0);
+        campo.focus();
+      });
+    });
+  }
+
   /* ---------- Sección actual marcada en el menú (portada) ---------- */
   function setupSeccionActual() {
     if (!("IntersectionObserver" in window)) return;
@@ -306,6 +319,7 @@
   renderRedes();
   setupWhatsapp();
   setupMenu();
+  setupBuscarRapido();
   setupSeccionActual();
   setupHeader();
   setupReveal();
