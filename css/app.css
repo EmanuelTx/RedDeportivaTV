@@ -234,6 +234,7 @@ body.app .container { padding-inline: var(--borde-app); }
 .about__chips li, .service { border-radius: var(--radio-chico); }
 .service { background: var(--capa); border-color: var(--linea-c); }
 body.app .contact { border-radius: var(--radio); margin: clamp(1.5rem, 4vw, 2.5rem) var(--borde-app) 0; }
+.contact__agenda { display: inline-block; margin-top: 18px; color: var(--white); font-weight: 600; text-underline-offset: 4px; }
 .footer { margin-top: clamp(2rem, 5vw, 3rem); padding: 2rem 0 1.75rem; }
 .footer__logo { height: 44px; }
 

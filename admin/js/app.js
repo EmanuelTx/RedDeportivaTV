@@ -15,6 +15,7 @@ import * as transmisiones from "./transmisiones.js";
 import * as coberturas from "./coberturas.js";
 import * as dias from "./dias.js";
 import * as rapida from "./rapida.js";
+import * as agenda from "./agenda.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,6 +30,7 @@ const SECCIONES = {
   jornadas: (main, p) => catalogos.vista(main, "jornadas", p),
   partidos: (main, p) => catalogos.vista(main, "partidos", p),
   envivo: (main) => transmisiones.vista(main),
+  agenda: (main, p) => agenda.vista(main, p),
   cuenta: (main) => vistaCuenta(main)
 };
 
@@ -232,7 +234,8 @@ async function vistaInicio(main) {
     h("nav", { class: "accesos accesos--secundarios", "aria-label": "Revisar y corregir" },
       acceso("#/coberturas", "Mis coberturas", "Corregir o agregar fotos."),
       acceso("#/noticias", "Mis noticias", "Corregir o despublicar."),
-      acceso("#/dias", "Coberturas del día", "Video resumen del día.")),
+      acceso("#/dias", "Coberturas del día", "Video resumen del día."),
+      acceso("#/agenda", "Mi agenda", "Fechas, horarios y disponibilidad.")),
     h("section", { class: "bloque" }, h("h2", { text: "Lo último que se cargó" }), recientes));
   const { data, error } = await app.sb.from("albumes").select("id, titulo, fecha, estado, visible, fotos(count)").order("creado_en", { ascending: false }).limit(5);
   if (error) { vaciar(recientes, h("li", { class: "error" }, errorAmigable(error))); return; }

@@ -1,0 +1,69 @@
+/* =========================================================
+   RedDeportivaTV — Sistema tipográfico (diciembre 2026)
+   Se carga al final. Solo cambia letras: familias, pesos, mayúsculas,
+   espaciado y números. La composición y los colores no se tocan.
+
+   Dos voces:
+   · --font-display  titulares, encabezados, botones y marcadores
+   · --font-body     textos, fechas, menú e interfaz
+   Reglas de mayúsculas:
+   · MAYÚSCULAS: encabezados de sección, botones, etiquetas cortas y equipos
+     del marcador (se leen como carteles).
+   · Oración: títulos de noticias y coberturas (se leen como titulares de
+     diario: más rápidos de leer y con más personalidad).
+   Números: tabulares en marcadores, fechas y contadores (no «bailan»).
+   ========================================================= */
+
+:root {
+  --tit-peso: 800;            /* titulares */
+  --tit-ancho: 100%;          /* font-stretch de titulares (fuentes con eje de ancho) */
+  --tit-mayus: .01em;         /* espaciado de titulares en mayúsculas */
+  --tit-frase: -.012em;       /* espaciado de titulares en oración */
+  --num-ancho: 100%;          /* ancho de los números del marcador */
+  --cuerpo-alto: 1.6;
+}
+
+/* ---------- Titulares base ---------- */
+h1, h2, h3 { font-family: var(--font-display); font-weight: var(--tit-peso); font-stretch: var(--tit-ancho); letter-spacing: var(--tit-mayus); }
+body { line-height: var(--cuerpo-alto); }
+
+/* Titulares que se leen como oración (noticias, coberturas, portada) */
+.destacado__titulo, .pub__titulo, .noticia__titulo, .tarjeta__titulo, .video__title, .about .section__title {
+  text-transform: none; letter-spacing: var(--tit-frase); line-height: 1.04; text-wrap: balance;
+}
+.noticia__titulo, .tarjeta__titulo, .video__title { line-height: 1.1; }
+.pub__titulo { line-height: 1.02; }
+
+/* Encabezados de sección: carteles en mayúsculas */
+.modulo__titulo, .panel-c__titulo, .cob-subtitulo, .section__title, .contact__title, .buscador__etiqueta {
+  text-transform: uppercase; letter-spacing: .02em;
+}
+
+/* Botones: mayúsculas con aire */
+.btn { font-family: var(--font-display); font-weight: 700; font-stretch: var(--tit-ancho); letter-spacing: .05em; }
+
+/* Menú lateral y barra inferior: letra de interfaz */
+.lado__item, .inferior a, .chips-camp a, .modulo__ver, .panel-c__pie { font-family: var(--font-body); letter-spacing: 0; }
+.lado__item { font-weight: 600; }
+.inferior a { font-weight: 600; letter-spacing: .01em; }
+
+/* Fechas, campeonatos y datos: interfaz con números tabulares */
+.tarjeta__fecha, .noticia__fecha, .destacado__etiqueta, .resultado-c__torneo, .pub__meta, .tarjeta__meta,
+.lista-camp__texto span, .resultado-c__fotos, .tarjeta__cuenta, time {
+  font-family: var(--font-body); font-variant-numeric: tabular-nums lining-nums;
+}
+.lista-camp__texto strong, .chips-camp a { font-weight: 600; }
+
+/* Marcadores y resultados */
+.partido-c__goles, .marcador__resultado, .resultado-c__fila b {
+  font-family: var(--font-display); font-weight: 800; font-stretch: var(--num-ancho);
+  font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0;
+}
+.partido-c__equipo, .marcador__equipo, .partido__equipos {
+  font-family: var(--font-display); font-stretch: var(--tit-ancho); letter-spacing: .01em;
+}
+.resultado-c__fila span { font-family: var(--font-body); font-weight: 600; }
+
+/* Textos secundarios y descripciones */
+.destacado__detalle, .noticia__texto, .pub__bajada, .pub__contenido p, .about p, .service p { font-family: var(--font-body); }
+.pub__contenido p { line-height: 1.75; }

@@ -641,3 +641,28 @@ export async function campeonatosPortada(ctx, cat, limite = 6) {
   }
   return [...porCamp.values()].slice(0, limite);
 }
+
+/* =========================================================
+   Agenda deportiva (M7): solo lo que devuelve public.agenda_publica().
+   La base decide qué se ve según la visibilidad de cada actividad: acá
+   nunca llegan notas, lugares privados ni nombres de reservas.
+   Período máximo: 62 días (lo controla también la base).
+   ========================================================= */
+const FECHA_SOLA_RE = /^\d{4}-\d{2}-\d{2}$/;
+export async function agendaPublica(ctx, desde, hasta) {
+  if (!FECHA_SOLA_RE.test(desde) || !FECHA_SOLA_RE.test(hasta)) throw new Error("Período inválido");
+  const cfg = requerirConfig(ctx);
+  const filas = await rpc(cfg, "agenda_publica", { desde, hasta });
+  return (Array.isArray(filas) ? filas : []).map((f) => ({
+    fecha: String(f.fecha).slice(0, 10),
+    tipo: f.tipo,
+    todo_el_dia: Boolean(f.todo_el_dia),
+    hora_inicio: f.hora_inicio ? String(f.hora_inicio).slice(0, 5) : null,
+    hora_fin: f.hora_fin ? String(f.hora_fin).slice(0, 5) : null,
+    titulo: f.titulo || null,
+    servicio: f.servicio || null,
+    campeonato: f.campeonato || null,
+    lugar: f.lugar || null,
+    estado: f.estado || null
+  }));
+}

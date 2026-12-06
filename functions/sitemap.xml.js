@@ -33,7 +33,8 @@ export async function onRequestGet(ctx) {
   const urls = [
     { loc: "/" },
     { loc: "/noticias" },
-    { loc: "/coberturas" }
+    { loc: "/coberturas" },
+    { loc: "/agenda/" }
   ];
 
   try {

@@ -82,6 +82,7 @@ const ICONOS = {
   fotos: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
   campeonatos: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',
   videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3v3h-3z"/>',
   nosotros: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/>',
   buscar: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
@@ -94,6 +95,7 @@ function seccionDe(ruta) {
   if (ruta === "/" || ruta === "/index.html") return "inicio";
   if (ruta.startsWith("/noticias")) return "noticias";
   if (ruta.startsWith("/campeonatos")) return "campeonatos";
+  if (ruta.startsWith("/agenda")) return "agenda";
   if (/^\/(coberturas|dias|jornadas|albumes)/.test(ruta)) return "fotos";
   return "";
 }
@@ -109,6 +111,7 @@ export function marcoApp(ruta, { q = "" } = {}) {
       ${item("inicio", "/", "Inicio")}
       ${item("noticias", "/noticias", "Noticias")}
       ${item("fotos", "/coberturas", "Fotos")}
+      ${item("agenda", "/agenda/", "Agenda")}
       ${item("campeonatos", "/#campeonatos", "Campeonatos")}
       ${item("videos", "/#videos", "Videos")}
       ${item("nosotros", "/#nosotros", "Nosotros")}
@@ -135,7 +138,7 @@ export function marcoApp(ruta, { q = "" } = {}) {
   return { antes, inferior };
 }
 
-function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [], og = null }) {
+export function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, noindex, estado, canonica, jsonLd = null, extraJs = [], extraCss = [], modulos = [], og = null }) {
   const url = new URL(ctx.request.url);
   const origen = url.origin;
   const canon = canonica || origen + url.pathname;
@@ -188,7 +191,9 @@ function documento({ ctx, titulo, descripcion, imagen, imagenAlt, tipo, cuerpo, 
   <link rel="stylesheet" href="/css/publicacion.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/coberturas.css?v=2026-12-05b">
   <link rel="stylesheet" href="/css/visual.css?v=2026-12-05b">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-06">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-07">
+  <link rel="stylesheet" href="/css/tipografia.css?v=2026-12-07">
+${extraCss.map((h) => `  <link rel="stylesheet" href="${esc(h)}">`).join("\n")}
   <script>${SCRIPT_TRANSICION}</script>
 </head>
 <body class="app">
@@ -220,6 +225,7 @@ ${marco.inferior}
   <script src="/js/publicacion.js"></script>
   <script src="/js/coberturas.js"></script>
 ${extraJs.map((s) => `  <script src="${esc(s)}"></script>`).join("\n")}
+${modulos.map((s) => `  <script type="module" src="${esc(s)}"></script>`).join("\n")}
 </body>
 </html>`;
 
