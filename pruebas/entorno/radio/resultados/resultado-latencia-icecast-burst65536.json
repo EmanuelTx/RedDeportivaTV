@@ -1,0 +1,27 @@
+{
+  "fecha": "2026-12-12T21:06:34.858Z",
+  "latencia": [
+    {
+      "kbps": 64,
+      "pico_rms": 0.47,
+      "ctx": "running",
+      "arranque_reproductor_s": 2.3,
+      "retraso_s": "3.5 / 3.8"
+    },
+    {
+      "kbps": 96,
+      "pico_rms": 0.33,
+      "ctx": "running",
+      "arranque_reproductor_s": 1,
+      "retraso_s": "2.3 / 2.4"
+    },
+    {
+      "kbps": 128,
+      "pico_rms": 0.33,
+      "ctx": "running",
+      "arranque_reproductor_s": 0.5,
+      "retraso_s": "1.7 / 1.7"
+    }
+  ],
+  "servidor": "Icecast real"
+}

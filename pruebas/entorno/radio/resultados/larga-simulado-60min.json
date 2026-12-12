@@ -1,0 +1,821 @@
+[
+ {
+  "min": 0.5,
+  "kbps": 94.4,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.4,
+  "servidor_mb": 60.6
+ },
+ {
+  "min": 1,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 1.6,
+  "kbps": 96.7,
+  "cpu_nucleo_pct": 0.7,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 2.1,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.6
+ },
+ {
+  "min": 2.6,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 61
+ },
+ {
+  "min": 3.1,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 3.6,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 61
+ },
+ {
+  "min": 4.1,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 4.7,
+  "kbps": 96.3,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 5.2,
+  "kbps": 95.7,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.6
+ },
+ {
+  "min": 5.7,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 6.2,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 0.6,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 6.7,
+  "kbps": 96.3,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 7.2,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 7.8,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 8.3,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 8.8,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 9.3,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.5
+ },
+ {
+  "min": 9.8,
+  "kbps": 95,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.6,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 10.3,
+  "kbps": 96.6,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 10.9,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 11.4,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 11.9,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 12.4,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 12.9,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 13.4,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 14,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 14.5,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 15,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 0.7,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 15.5,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 16,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 16.5,
+  "kbps": 95.1,
+  "cpu_nucleo_pct": 0.6,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 17.1,
+  "kbps": 96.6,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 17.6,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 18.1,
+  "kbps": 96.6,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 18.6,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 19.1,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 19.6,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 20.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 20.7,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.6,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 21.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 21.7,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 22.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 22.7,
+  "kbps": 95.5,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 23.3,
+  "kbps": 96.7,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 23.8,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 24.3,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 24.8,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 25.3,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 25.8,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 26.3,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 26.9,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 27.4,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 27.9,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 28.4,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 28.9,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 29.4,
+  "kbps": 95.7,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 30,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 30.5,
+  "kbps": 96.3,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 31,
+  "kbps": 94.3,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 31.5,
+  "kbps": 96.4,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 32,
+  "kbps": 97.4,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 32.6,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 33.1,
+  "kbps": 96.5,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 33.6,
+  "kbps": 95.7,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 34.1,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 34.6,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 0.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 35.1,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 35.7,
+  "kbps": 96.4,
+  "cpu_nucleo_pct": 0.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 36.2,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 36.7,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 37.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 37.7,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.6,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 38.2,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 0.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 38.7,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 39.3,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 39.8,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.9
+ },
+ {
+  "min": 40.3,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 40.8,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 41.3,
+  "kbps": 95.7,
+  "cpu_nucleo_pct": 0.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 41.8,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 42.4,
+  "kbps": 95.7,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 42.9,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 43.4,
+  "kbps": 96.7,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 43.9,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 44.4,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 44.9,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 45.5,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 46,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 46.5,
+  "kbps": 96.3,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 47,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 47.5,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 48,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 0.7,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 48.6,
+  "kbps": 95.4,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 49.1,
+  "kbps": 96.5,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 49.6,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 50.1,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 1.1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 50.6,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 51.1,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.8
+ },
+ {
+  "min": 51.7,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.8,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 52.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 60.7
+ },
+ {
+  "min": 52.7,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 53.2,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 53.7,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 54.2,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 54.7,
+  "kbps": 96.1,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 55.3,
+  "kbps": 95.8,
+  "cpu_nucleo_pct": 1.3,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.2
+ },
+ {
+  "min": 55.8,
+  "kbps": 95.6,
+  "cpu_nucleo_pct": 1.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61
+ },
+ {
+  "min": 56.3,
+  "kbps": 96.4,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.1
+ },
+ {
+  "min": 56.8,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.5
+ },
+ {
+  "min": 57.3,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.5
+ },
+ {
+  "min": 57.8,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 0.9,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.3
+ },
+ {
+  "min": 58.4,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 62
+ },
+ {
+  "min": 58.9,
+  "kbps": 96.2,
+  "cpu_nucleo_pct": 1.5,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 62
+ },
+ {
+  "min": 59.4,
+  "kbps": 96,
+  "cpu_nucleo_pct": 0.7,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.8
+ },
+ {
+  "min": 59.9,
+  "kbps": 95.9,
+  "cpu_nucleo_pct": 1.4,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 61.7
+ },
+ {
+  "min": 60.4,
+  "kbps": 96,
+  "cpu_nucleo_pct": 1.2,
+  "ffmpeg_mb": 17.7,
+  "servidor_mb": 62
+ }
+]

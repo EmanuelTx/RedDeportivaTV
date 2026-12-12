@@ -1,8 +1,9 @@
 # RedDeportiva Radio — instalación y puesta en marcha
 
 Estado (12/12/2026): web, panel y API **probados** contra la base de PRUEBAS; **FFmpeg real**
-probado (64/96/128 kbps, cortes y reconexión) contra un servidor de radio **simulado**. Falta
-probar con vMix real, con un Icecast real y en celulares reales (ver «Qué falta probar» al final).
+probado (64/96/128 kbps, cortes y reconexión) contra **Icecast 2.5.0 real** en esta computadora
+(resultados en `RADIO_DIAGNOSTICO_FASE3.md`). Falta probar con vMix real, en el servidor contratado
+y en celulares reales (ver «Qué falta probar» al final).
 
 ## Cómo funciona
 
@@ -151,7 +152,7 @@ códec MP3 96 kbps. Tiene reconexión automática. Útil si se prefiere no usar 
 3. Arrancar `radio.bat` en la PC de vMix. En 10–60 s el panel pasa a **Al aire** y la portada
    muestra «Ver en vivo» / «Escuchar en vivo».
 4. Durante el partido: marcador (+/−), período y reloj. Un gol cargado se ve en la web recién
-   pasado el **atraso del marcador** (Servidor de audio → «Atraso del marcador», 8 s por defecto),
+   pasado el **atraso del marcador** (Servidor de audio → «Atraso del marcador», 10 s por defecto),
    para que nadie lo vea antes de escucharlo.
 5. Al terminar: **Apagar la radio** en el panel (los oyentes ven «La transmisión terminó» enseguida)
    y después cerrar `radio.bat`. Si solo se cierra `radio.bat`, la web lo toma como un corte y los
@@ -195,7 +196,8 @@ node pruebas/entorno/radio/medir-ffmpeg.mjs calidad     # 64/96/128 kbps, CPU, R
 node pruebas/entorno/radio/medir-ffmpeg.mjs latencia    # atraso real hasta Edge
 node pruebas/entorno/radio/medir-ffmpeg.mjs fallas      # cortes y vuelta sola del reproductor
 node pruebas/entorno/radio/medir-ffmpeg.mjs larga --minutos 60
-SERVIDOR=icecast ICECAST_CLAVE=… node pruebas/entorno/radio/medir-ffmpeg.mjs calidad   # contra Icecast real local
+SERVIDOR=icecast node pruebas/entorno/radio/medir-ffmpeg.mjs calidad   # Icecast real local (lo arranca y apaga solo)
+SERVIDOR=icecast node pruebas/entorno/radio/medir-ffmpeg.mjs carga --oyentes 150
 ```
 
 `calidad` necesita `relato.wav` en esa carpeta: una voz generada con la síntesis de voz de Windows
@@ -217,8 +219,11 @@ La PC y el iPhone tienen que estar en el **mismo Wi-Fi**. Dirección de esta PC 
    ```powershell
    node radio/icecast-simulado.mjs --generador --red
    ```
-   La primera vez **Windows Firewall pregunta** si Node.js puede usar la red: permitir solo en
-   **redes privadas**.
+   **O con Icecast real** (recomendado): `node radio/icecast-local.mjs --red --puerto 8010` y FFmpeg
+   enviando a `icecast://source:<clave de la carpeta privada>@127.0.0.1:8010/vivo`; en el paso 2 usar
+   el puerto **8010** en lugar de 8150.
+   La primera vez **Windows Firewall pregunta** si Node.js (y, con Icecast real, Icecast) puede usar la
+   red: permitir solo en **redes privadas**.
 2. Panel local (`http://localhost:8140/admin/#/radio`) → Servidor de audio: dirección
    `http://192.168.100.131:8150/vivo`, estado `http://192.168.100.131:8150/status-json.xsl` →
    Guardar → elegir un partido → **Prender la radio**. (Las direcciones `http://192.168…` solo se
@@ -237,9 +242,10 @@ distinto sin https; si algo falla solo ahí, hay que repetirlo con la versión p
 ## Qué falta probar (no se afirma que funcione hasta probarlo)
 
 * vMix real → VB-Cable / «vMix Audio» → FFmpeg → Icecast real.
-* Icecast real (el instalador para Windows ya está descargado; necesita permiso de administrador) y
-  su ráfaga inicial (`burst-size`), que suma atraso.
+* Icecast en el **servidor contratado** (Linux, con HTTPS por Caddy). En esta computadora ya se probó
+  Icecast 2.5.0 real: calidad, latencia, cortes, 150 oyentes y 60 min (ver `RADIO_DIAGNOSTICO_FASE3.md`).
 * Consumo real de CPU en la PC de vMix durante una transmisión con YouTube.
-* iPhone real: pantalla bloqueada, otras apps, controles de la pantalla de bloqueo.
+* iPhone real: pantalla bloqueada, otras apps, controles de la pantalla de bloqueo
+  (lista paso a paso en `RADIO_PRUEBA_IPHONE.md`).
 * Android real con datos móviles; Windows y macOS con Safari/Chrome/Edge reales.
 * Audiencia real (cientos de oyentes) contra el servidor contratado.

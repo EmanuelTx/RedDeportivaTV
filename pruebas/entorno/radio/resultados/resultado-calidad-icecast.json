@@ -1,0 +1,44 @@
+{
+  "fecha": "2026-12-12T21:03:38.143Z",
+  "calidad": [
+    {
+      "kbps": 64,
+      "real_kbps": 64,
+      "codec": "mp3",
+      "hz": 44100,
+      "canales": 1,
+      "cpu_nucleo_pct": 1.1,
+      "cpu_total_pct": 0.1,
+      "ram_mb": 17.2,
+      "mb_por_hora_oyente": 29,
+      "errores_decodificacion": 0,
+      "muestra": "C:\\Users\\toggl\\AppData\\Local\\RedDeportivaTV-dev\\radio-pruebas\\muestra-64kbps.mp3"
+    },
+    {
+      "kbps": 96,
+      "real_kbps": 95.9,
+      "codec": "mp3",
+      "hz": 44100,
+      "canales": 2,
+      "cpu_nucleo_pct": 0.7,
+      "cpu_total_pct": 0.1,
+      "ram_mb": 17.4,
+      "mb_por_hora_oyente": 43,
+      "errores_decodificacion": 0,
+      "muestra": "C:\\Users\\toggl\\AppData\\Local\\RedDeportivaTV-dev\\radio-pruebas\\muestra-96kbps.mp3"
+    },
+    {
+      "kbps": 128,
+      "real_kbps": 127.9,
+      "codec": "mp3",
+      "hz": 44100,
+      "canales": 2,
+      "cpu_nucleo_pct": 0.9,
+      "cpu_total_pct": 0.1,
+      "ram_mb": 17.9,
+      "mb_por_hora_oyente": 58,
+      "errores_decodificacion": 0,
+      "muestra": "C:\\Users\\toggl\\AppData\\Local\\RedDeportivaTV-dev\\radio-pruebas\\muestra-128kbps.mp3"
+    }
+  ]
+}

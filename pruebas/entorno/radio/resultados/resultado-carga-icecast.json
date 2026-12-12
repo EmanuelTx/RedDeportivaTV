@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-12T21:18:46.926Z",
+  "carga": {
+    "oyentes": 150,
+    "conectados": 150,
+    "servidor_ve": 150,
+    "kbps_min": 96.2,
+    "kbps_prom": 96.2,
+    "salida_mbit": 14.4,
+    "cpu_servidor_nucleo_pct": 16.6,
+    "ram_servidor_mb_antes": 11.4,
+    "ram_servidor_mb": 12.3,
+    "kb_ram_por_oyente": 6.2
+  }
+}

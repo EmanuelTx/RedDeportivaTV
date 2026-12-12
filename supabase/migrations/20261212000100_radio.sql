@@ -84,7 +84,7 @@ create table public.radio (
   marcador_previo_local     smallint check (marcador_previo_local between 0 and 99),
   marcador_previo_visitante smallint check (marcador_previo_visitante between 0 and 99),
   marcador_cambio_en timestamptz,
-  retraso_marcador   smallint not null default 8 check (retraso_marcador between 0 and 60),
+  retraso_marcador   smallint not null default 10 check (retraso_marcador between 0 and 60),
   periodo            text check (char_length(periodo) between 1 and 24),
   reloj_segundos     integer not null default 0 check (reloj_segundos between 0 and 36000),
   reloj_desde        timestamptz,                             -- si tiene valor, el reloj corre desde ese instante

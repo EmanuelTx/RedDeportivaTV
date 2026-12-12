@@ -1,0 +1,30 @@
+{
+  "fecha": "2026-12-12T21:11:33.794Z",
+  "latencia": [
+    {
+      "kbps": 64,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.47,
+      "ctx": "running",
+      "arranque_reproductor_s": 0.8,
+      "retraso_s": "7.9 / 7.9"
+    },
+    {
+      "kbps": 96,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.33,
+      "ctx": "running",
+      "arranque_reproductor_s": 0.5,
+      "retraso_s": "4.9 / 4.9"
+    },
+    {
+      "kbps": 128,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.33,
+      "ctx": "running",
+      "arranque_reproductor_s": 4.5,
+      "retraso_s": "7.6 / 7.6"
+    }
+  ],
+  "servidor": "Icecast real"
+}

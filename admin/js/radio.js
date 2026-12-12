@@ -347,14 +347,14 @@ export async function vista(main) {
     const calidad = opciones(h("select"), [64, 96, 128].map((k) => ({ valor: String(k), texto: k + " kbps · ≈" + Math.round(k * 0.45) + " MB por hora" + (k === 96 ? " (recomendada)" : "") })), { vacio: null, valor: String(r.calidad_kbps) });
     const fuente = opciones(h("select"), [{ valor: "vmix", texto: "vMix (el mismo audio de la transmisión)" }, { valor: "otra", texto: "Otra (BUTT, consola, etc.)" }], { vacio: null, valor: r.fuente });
     const detalle = h("input", { type: "text", maxlength: 160, value: r.fuente_detalle || "", placeholder: "Ej.: salida Bus B → VB-Cable" });
-    const retraso = h("input", { type: "number", min: 0, max: 60, step: 1, value: r.retraso_marcador ?? 8, inputmode: "numeric" });
+    const retraso = h("input", { type: "number", min: 0, max: 60, step: 1, value: r.retraso_marcador ?? 10, inputmode: "numeric" });
     const guardar = h("button", { class: "btn btn--primary", type: "submit" }, "Guardar");
     const form = h("form", { class: "form" },
       h("p", { class: "nota" }, "Estos datos los da el servidor de audio (Icecast). Ver docs/RADIO_INSTALACION.md. Nunca pegues acá la contraseña de emisión: esa va solo en la computadora de vMix."),
       campo("Dirección del audio (la que escucha la gente)", audio), campo("Dirección del estado del servidor", estado, "La página status-json.xsl de Icecast. Con ella la web sabe si hay sonido y cuántos escuchan."),
       h("div", { class: "rd-rejilla" }, campo("Punto de montaje", montaje), campo("Calidad", calidad, "Tiene que coincidir con la que emite vMix/FFmpeg.")),
       h("div", { class: "rd-rejilla" }, campo("Fuente", fuente), campo("Detalle de la fuente", detalle)),
-      campo("Atraso del marcador (segundos)", retraso, "El audio llega a los oyentes unos segundos tarde. Un gol cargado ahora se muestra en la web recién pasado este tiempo, para que nadie lo vea antes de escucharlo. Recomendado: 8."),
+      campo("Atraso del marcador (segundos)", retraso, "El audio llega a los oyentes unos segundos tarde. Un gol cargado ahora se muestra en la web recién pasado este tiempo, para que nadie lo vea antes de escucharlo. Recomendado: 10 (medido con Icecast: el audio llega hasta ~8 s tarde)."),
       h("label", { class: "campo campo--check" }, h("input", { type: "checkbox", disabled: true, checked: false }), h("span", { text: "Anuncios con sonido (todavía no disponible)" })),
       h("div", { class: "barra-acciones" }, guardar));
     form.addEventListener("submit", (ev) => { ev.preventDefault(); conBoton(guardar, async () => {

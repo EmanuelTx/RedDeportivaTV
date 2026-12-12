@@ -1,0 +1,35 @@
+{
+  "fecha": "2026-12-12T21:17:10.443Z",
+  "fallas": {
+    "inicio": {
+      "web_al_aire_ms": 1092
+    },
+    "ffmpeg_cerrado": {
+      "servidor_detecta_ms": 317,
+      "supervisor_reconecta_s": 2.3,
+      "reproductor_vuelve_s": 3.3
+    },
+    "servidor_caido": {
+      "ffmpeg_detecta_ms": 206,
+      "ffmpeg_reconecta_tras_volver_s": 5.8,
+      "reproductor_vuelve_s": 8.8
+    },
+    "reinicios": [
+      {
+        "codigo": 1,
+        "espera_s": 2,
+        "error": ""
+      },
+      {
+        "codigo": 4294957242,
+        "espera_s": 4,
+        "error": "[out#0/mp3 @ 0000023d20f81d00] Error closing file: Error number -10054 occurred"
+      },
+      {
+        "codigo": 4294967158,
+        "espera_s": 8,
+        "error": "Error opening output files: Error number -138 occurred"
+      }
+    ]
+  }
+}

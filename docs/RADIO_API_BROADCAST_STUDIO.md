@@ -8,8 +8,8 @@ sesión de Claude implemente la integración en Broadcast Studio **sin suponer n
 | Pieza | Estado |
 |---|---|
 | API `/api/radio/control` | Hecha. Probada de punta a punta contra la base de PRUEBAS: clave válida, inventada, mal formada, revocada, acción inexistente y datos fuera de rango. |
-| FFmpeg (codificador) | Probado de verdad: MP3 64/96/128 kbps, captura DirectShow de Windows, cortes, servidor caído, red congelada y reconexión. Todo contra un servidor de radio **simulado** en la PC. |
-| Icecast real | **Falta probar** (hay que instalarlo con permiso de administrador). |
+| FFmpeg (codificador) | Probado de verdad: MP3 64/96/128 kbps, captura DirectShow de Windows, cortes, servidor caído, red congelada y reconexión, contra **Icecast 2.5.0 real** en la PC (la red congelada, solo con el servidor simulado). Resultados completos: `RADIO_DIAGNOSTICO_FASE3.md`. |
+| Icecast real | Probado **en esta computadora** (Icecast 2.5.0): calidad, latencia, cortes, 150 oyentes, 60 min. Falta en el servidor contratado. |
 | vMix real | **Falta probar.** No se sabe todavía qué salida de audio de vMix conviene usar (ver §6). |
 | Broadcast Studio | **No se modificó.** Su `CLAUDE.md` dice «No tocar la web lareddeportivatv.com ni su base de datos». Para integrar hace falta que el usuario **autorice expresamente** cambiar esa regla, solo para esta API. |
 
@@ -122,7 +122,7 @@ Siempre la misma forma, con el estado **después** del cambio:
     "visitante": null,
     "titulo": null,
     "marcador": [2, 1],
-    "retraso_marcador": 8,
+    "retraso_marcador": 10,
     "periodo": "2T",
     "reloj": { "segundos": 1200, "desde": "2026-12-12T21:05:00.123+00:00", "visible": true },
     "servidor": { "comprobado_en": "2026-12-12T21:07:00+00:00", "recibe_audio": true, "oyentes": 37 },
@@ -218,13 +218,15 @@ ffmpeg -hide_banner -loglevel warning -nostdin
   (`taskkill /PID <pid> /T /F`), para que el supervisor no lo relance.
 * Al cerrar Broadcast Studio, cerrar FFmpeg. Nunca dejar procesos huérfanos.
 
-Resultados medidos (servidor simulado):
+Resultados medidos (FFmpeg real; **Icecast real** salvo donde dice «simulado»):
 
 | Falla | Detección | Vuelta al aire |
 |---|---|---|
-| FFmpeg cerrado de golpe | el servidor la ve en 3 ms | 2,2 s (relanzado por el supervisor); el reproductor de la web vuelve a sonar **solo** a los 8,3 s |
-| Servidor de radio caído 12 s | FFmpeg termina en ~150 ms | 5,5 s después de que vuelve el servidor; el reproductor vuelve **solo** 12,6 s después |
-| Red congelada sin aviso | 10,1 s (`-rw_timeout`) | 25 s desde el corte (incluye los 10 s de `source-timeout` de Icecast) |
+| FFmpeg cerrado de golpe (Icecast real) | Icecast la ve en 0,3 s | 2,3 s (relanzado por el supervisor); el reproductor vuelve a sonar **solo** a los 3,3 s |
+| Icecast caído 12 s (real) | FFmpeg termina en 0,2 s; la web deja de mostrar «al aire» en 0,16 s | FFmpeg reconecta 5,8 s después de que vuelve Icecast; el reproductor vuelve **solo** a los 8,8 s |
+| FFmpeg cerrado de golpe (simulado) | el servidor la ve en 3 ms | 2,2 s (relanzado por el supervisor); el reproductor de la web vuelve a sonar **solo** a los 8,3 s |
+| Servidor caído 12 s (simulado) | FFmpeg termina en ~150 ms | 5,5 s después de que vuelve el servidor; el reproductor vuelve **solo** 12,6 s después |
+| Red congelada sin aviso (simulado) | 10,1 s (`-rw_timeout`) | 25 s desde el corte (incluye los 10 s de `source-timeout` de Icecast) |
 
 ### 5.4 Estados que Broadcast Studio debe mostrar
 
@@ -264,8 +266,8 @@ la salida que va a YouTube.
 
 ## 7. Sincronía del marcador con el audio
 
-El audio llega a los oyentes con atraso. Medido de punta a punta (FFmpeg → servidor → Edge), **sin**
-la ráfaga inicial de Icecast:
+El audio llega a los oyentes con atraso. Medido de punta a punta (FFmpeg → servidor → Edge), con el
+oyente entrando **al empezar** la transmisión (Icecast real: 64 k 3,6–3,8 s · 96 k 2,3–2,4 s · 128 k 1,7 s):
 
 | Calidad | Atraso medido | Arranque del reproductor |
 |---|---|---|
@@ -274,15 +276,15 @@ la ráfaga inicial de Icecast:
 | 128 kbps | 1,7 s | 2,1 s |
 
 El navegador junta ~30 KB antes de empezar, por eso a menos kbps hay más atraso. Un Icecast real con
-`burst-size` de 64 KB le **suma** hasta ~5 s a 96 kbps (falta medirlo en el servidor real). Con
-`burst-size 32768` serían ~2,7 s.
+`burst-size` grande le suma atraso a quien entra a mitad de transmisión. Medido con Icecast real
+(burst 32768): 64 k 7,8 s · 96 k 4,9 s · 128 k 7,6 s. Por eso el atraso del marcador es 10 s por defecto.
 
 Para que nadie vea un gol en la web **antes de escucharlo**:
 
 1. Al cambiar el marcador, Supabase guarda solo la hora del cambio (`marcador_cambio_en`, hora del
    servidor) y el marcador anterior.
 2. La web sigue mostrando el anterior hasta `marcador_cambio_en + retraso_marcador` (configurable en el
-   panel, 0 a 60 s, **8 por defecto**). Cada respuesta trae la hora del servidor (`ahora`), así que la
+   panel, 0 a 60 s, **10 por defecto**). Cada respuesta trae la hora del servidor (`ahora`), así que la
    hora mal puesta de un teléfono no lo afecta.
 3. El reloj del partido en la web también se muestra atrasado ese mismo tiempo.
 4. Broadcast Studio **no manda horas**: solo el marcador, apenas cambia. La hora la pone la base.
@@ -290,7 +292,7 @@ Para que nadie vea un gol en la web **antes de escucharlo**:
 Limitaciones:
 
 * Es un atraso fijo para todos. Un oyente con mala señal que acumuló más búfer puede escuchar el gol
-  unos segundos **después** de verlo. Con 8 s esto es poco probable.
+  unos segundos **después** de verlo. Con 10 s (el atraso real medido llega a ~8 s) esto es poco probable.
 * La web consulta el estado cada 20 s (pantalla a la vista) y la caché suma hasta 8 s más. En la
   práctica el gol aparece entre `retraso` y `retraso + 28` s después de cargarlo. Nunca antes.
 * El operador de vMix ya carga el gol unos segundos después de que pasa, y eso suma margen.
@@ -315,7 +317,9 @@ En la PC de desarrollo, carpeta `WEB REDDEPORTIVA/pruebas/entorno`:
 1. `node servidor-local.mjs`: la web en `http://localhost:8140`, contra la base de **PRUEBAS**.
 2. `node radio/icecast-simulado.mjs --puerto 8151`: servidor de radio simulado que acepta FFmpeg
    (usuario `source`, contraseña `fuente-local`, montaje `/vivo`) y responde `status-json.xsl` como
-   Icecast. Con el Icecast real instalado, usar `http://127.0.0.1:8000`.
+   Icecast. **Con Icecast real** (ya instalado en la PC de desarrollo): `node radio/icecast-local.mjs`
+   (solo 127.0.0.1:8000; contraseña de emisión al azar, guardada en la carpeta privada
+   `%LOCALAPPDATA%\RedDeportivaTV-dev\privado\icecast-local.json`, nunca en el repositorio).
 3. Panel local `http://localhost:8140/admin/#/radio`:
    * Servidor de audio: `http://127.0.0.1:8151/vivo` y `http://127.0.0.1:8151/status-json.xsl`.
    * Crear una clave de prueba.
@@ -323,7 +327,7 @@ En la PC de desarrollo, carpeta `WEB REDDEPORTIVA/pruebas/entorno`:
    FFmpeg apuntando a `icecast://source:fuente-local@127.0.0.1:8151/vivo`.
 5. Casos que deben pasar:
    * Inicio: la web pasa a «En vivo» y el panel muestra el latido.
-   * Gol en el marcador de vMix (simulador de Broadcast Studio): la web lo muestra 8 s después.
+   * Gol en el marcador de vMix (simulador de Broadcast Studio): la web lo muestra 10 s después (el atraso configurado).
    * Cerrar FFmpeg a mano: Broadcast Studio lo relanza y la web vuelve sola.
    * Detener el simulador 15 s: Broadcast Studio queda en «Reconectando» y vuelve solo.
    * Revocar la clave en el panel: Broadcast Studio muestra «Web: clave inválida» y la radio sigue

@@ -1,0 +1,12 @@
+{
+  "fecha": "2026-12-12T21:16:30.713Z",
+  "larga": {
+    "minutos": 60.4,
+    "muestras": 117,
+    "kbps_min": 94.3,
+    "kbps_max": 97.4,
+    "ffmpeg_mb_inicio": 17.4,
+    "ffmpeg_mb_max": 17.7,
+    "cpu_nucleo_pct_prom": 1
+  }
+}

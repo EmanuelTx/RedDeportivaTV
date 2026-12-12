@@ -1,0 +1,30 @@
+{
+  "fecha": "2026-12-12T21:16:02.673Z",
+  "latencia": [
+    {
+      "kbps": 64,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.21,
+      "ctx": "running",
+      "arranque_reproductor_s": 2.8,
+      "retraso_s": "sin pitidos"
+    },
+    {
+      "kbps": 96,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.19,
+      "ctx": "running",
+      "arranque_reproductor_s": 2.8,
+      "retraso_s": "sin pitidos"
+    },
+    {
+      "kbps": 128,
+      "entra_a_los_s": 15,
+      "pico_rms": 0.2,
+      "ctx": "running",
+      "arranque_reproductor_s": 2.8,
+      "retraso_s": "sin pitidos"
+    }
+  ],
+  "servidor": "simulado (sin ráfaga inicial; Icecast real suma su burst-size)"
+}

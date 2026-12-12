@@ -7,6 +7,7 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import crypto from "node:crypto";
 import { AQUI, URL_PRUEBAS, CLAVE_PUBLICA_PRUEBAS, PUERTO_LOCAL, sinProduccion } from "./proyecto.mjs";
 
 // RDTV_RAIZ permite servir OTRA copia del sitio (p. ej. la versión publicada, para pruebas de compatibilidad).
@@ -28,6 +29,34 @@ if (LECTURA_PRODUCCION) {
   sinProduccion(URL_PRUEBAS, CLAVE_PUBLICA_PRUEBAS);
   env = { SUPABASE_URL: URL_PRUEBAS, SUPABASE_PUBLISHABLE_KEY: CLAVE_PUBLICA_PRUEBAS };
 }
+// Copia local de las FOTOS (/img/…), como hace Cloudflare en el sitio real. Sin esto cada prueba volvía a
+// descargar todas las fotos desde Supabase (cuota «Cached Egress»: en noviembre las pruebas gastaron 5,6 GB).
+// Solo guarda claves /img/; el resto de las Functions (en vivo, portada) siguen sin caché, igual que antes.
+const CARPETA_FOTOS = path.join(process.env.LOCALAPPDATA || os.tmpdir(), "RedDeportivaTV-dev", "cache-img", LECTURA_PRODUCCION ? "produccion" : "pruebas");
+fs.mkdirSync(CARPETA_FOTOS, { recursive: true });
+const esFoto = (pedido) => { try { return new URL(typeof pedido === "string" ? pedido : pedido.url).pathname.startsWith("/img/"); } catch { return false; } };
+const archivoFoto = (pedido) => path.join(CARPETA_FOTOS, crypto.createHash("sha1").update(typeof pedido === "string" ? pedido : pedido.url).digest("hex"));
+globalThis.caches = { default: {
+  async match(pedido) {
+    if (!esFoto(pedido)) return undefined;
+    const a = archivoFoto(pedido);
+    if (!fs.existsSync(a + ".json")) return undefined;
+    const meta = JSON.parse(fs.readFileSync(a + ".json", "utf8"));
+    return new Response(fs.readFileSync(a), { status: meta.status, headers: meta.headers });
+  },
+  async put(pedido, resp) {
+    if (!esFoto(pedido)) return;
+    const a = archivoFoto(pedido);
+    fs.writeFileSync(a, Buffer.from(await resp.arrayBuffer()));
+    fs.writeFileSync(a + ".json", JSON.stringify({ status: resp.status, headers: Object.fromEntries(resp.headers.entries()) }));
+  },
+  async delete(pedido) {
+    if (!esFoto(pedido)) return false;
+    const a = archivoFoto(pedido);
+    for (const x of [a, a + ".json"]) if (fs.existsSync(x)) fs.unlinkSync(x);
+    return true;
+  }
+} };
 const TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml" };
 
 // ---- tabla de rutas a partir de functions/ ----

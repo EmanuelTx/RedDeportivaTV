@@ -1,0 +1,41 @@
+{
+  "fecha": "2026-12-12T20:15:54.035Z",
+  "fallas": {
+    "ffmpeg_cerrado": {
+      "servidor_detecta_ms": 3,
+      "supervisor_reconecta_s": 2.2,
+      "reproductor_vuelve_s": 8.3
+    },
+    "servidor_caido": {
+      "ffmpeg_detecta_ms": 142,
+      "ffmpeg_reconecta_tras_volver_s": 5.5,
+      "reproductor_vuelve_s": 12.6
+    },
+    "red_congelada": {
+      "ffmpeg_detecta_s": 10.1,
+      "de_nuevo_al_aire_s": 25.2
+    },
+    "reinicios": [
+      {
+        "codigo": 1,
+        "espera_s": 2,
+        "error": ""
+      },
+      {
+        "codigo": 4294957242,
+        "espera_s": 4,
+        "error": "[out#0/mp3 @ 000002966efd7e80] Error closing file: Error number -10054 occurred"
+      },
+      {
+        "codigo": 4294967158,
+        "espera_s": 8,
+        "error": "Error opening output files: Error number -138 occurred"
+      },
+      {
+        "codigo": 4294957242,
+        "espera_s": 15,
+        "error": "[out#0/mp3 @ 00000203a5088e00] Error closing file: Error number -10054 occurred"
+      }
+    ]
+  }
+}
