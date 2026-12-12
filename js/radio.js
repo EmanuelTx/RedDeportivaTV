@@ -22,8 +22,13 @@ const API = "/api/en-vivo";
 const SESION = "rdtv-radio";              // sessionStorage: la radio estaba abierta
 const VOLUMEN = "rdtv-radio-volumen";     // localStorage
 const ESPERAS = [1, 2, 4, 8, 15, 30];     // segundos entre reintentos
-const SONDEO_VISIBLE = 15000;
-const SONDEO_OCULTO = 60000;
+// Consultas de estado (marcador, reloj, fin de la emisión). Solo mientras el reproductor está abierto.
+// Sonando y a la vista: cada 20 s; pantalla bloqueada, pausada o sin emisión: cada 60 s.
+// El servidor comparte una misma respuesta entre todos los oyentes (8 s de caché en Cloudflare).
+const SONDEO_VISIBLE = 20000;
+const SONDEO_LENTO = 60000;
+const GRACIA_CORTE = 60000;              // radio prendida pero sin audio: se insiste hasta 60 s (corte del codificador o del servidor)
+const ESPERA_CORTE = 4;                   // … probando cada 4 s como máximo, para volver apenas regrese
 const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
 const CSS = "/css/radio.css?v=2026-12-12";
 
@@ -37,8 +42,10 @@ const st = {
   sondeo: null,
   vigilante: null,
   reloj: null,
-  sinEmision: 0,        // consultas seguidas sin emisión durante una reconexión
-  generacion: 0         // invalida reintentos viejos
+  sinEmisionDesde: 0,   // desde cuándo la radio está prendida pero sin audio (durante una reconexión)
+  generacion: 0,        // invalida reintentos viejos
+  desfase: 0,           // hora del servidor − hora del teléfono (ms)
+  marcaTimer: null      // repintado cuando vence el retraso del marcador
 };
 let audio = null;
 let raiz = null;
@@ -74,7 +81,27 @@ async function pedirEstado() {
   const r = await fetch(API, { headers: { Accept: "application/json" }, cache: "no-store" });
   if (!r.ok) throw new Error("estado " + r.status);
   const d = await r.json();
+  if (d && d.ahora) st.desfase = Date.parse(d.ahora) - Date.now();
+  // La portada (js/en-vivo.js) aprovecha esta misma respuesta en vez de consultar aparte
+  try { document.dispatchEvent(new CustomEvent("rdtv:estado", { detail: d })); } catch (_) { /* nada */ }
   return d && d.radio ? d.radio : { habilitada: false, al_aire: false };
+}
+const ahoraServidor = () => Date.now() + st.desfase;
+
+/* Marcador sincronizado con el audio: un cambio se muestra recién cuando, por el atraso del
+   audio, el oyente ya lo escuchó en el relato (retraso configurable en el panel). */
+function marcadorVisible(d) {
+  if (!d) return null;
+  if (d.cambio && d.cambio.en) {
+    const vence = Date.parse(d.cambio.en) + (d.retraso || 0) * 1000;
+    const falta = vence - ahoraServidor();
+    if (falta > 0) {
+      clearTimeout(st.marcaTimer);
+      st.marcaTimer = setTimeout(pintar, Math.min(falta + 100, 61000));
+      return d.cambio.previo || null;
+    }
+  }
+  return d.marcador || null;
 }
 
 /* ---------------- íconos ---------------- */
@@ -126,7 +153,7 @@ export function plantillaCompleta() {
     </div>
     <p class="rr-ahorro" data-rr="ahorro">${IC.hoja}<span></span></p>
     <div class="rr-acciones">
-      <a class="rr-boton rr-boton--video" data-rr="video" href="#" target="_blank" rel="noopener" hidden>${IC.video}<span>Ver con video</span></a>
+      <a class="rr-boton rr-boton--video" data-rr="video" data-rr-accion="video" href="#" target="_blank" rel="noopener" hidden>${IC.video}<span>Ver con video</span></a>
       <button class="rr-boton" type="button" data-rr-accion="compartir">${IC.compartir}<span>Compartir</span></button>
     </div>
     <div class="rr-patro" data-rr="patrocinadores" hidden></div>
@@ -186,7 +213,8 @@ function claseFase() {
 function tiempoPartido(d) {
   if (!d || !d.reloj) return d && d.periodo ? d.periodo : "";
   let s = d.reloj.segundos || 0;
-  if (d.reloj.desde) s += Math.max(0, Math.floor((Date.now() - Date.parse(d.reloj.desde)) / 1000));
+  // El reloj también va atrasado lo mismo que el audio
+  if (d.reloj.desde) s += Math.max(0, Math.floor((ahoraServidor() - (d.retraso || 0) * 1000 - Date.parse(d.reloj.desde)) / 1000));
   s = Math.min(s, 36000);
   const mm = String(Math.floor(s / 60)).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
   return (d.periodo ? d.periodo + " · " : "") + mm + ":" + ss;
@@ -195,7 +223,8 @@ function tiempoPartido(d) {
 function tituloCorto(d) {
   if (!d) return "RedDeportiva Radio";
   if (d.local && d.visitante) {
-    return d.marcador ? `${d.local} ${d.marcador[0]}–${d.marcador[1]} ${d.visitante}` : `${d.local} vs ${d.visitante}`;
+    const m = marcadorVisible(d);
+    return m ? `${d.local} ${m[0]}–${m[1]} ${d.visitante}` : `${d.local} vs ${d.visitante}`;
   }
   return d.titulo || d.campeonato || "RedDeportiva Radio";
 }
@@ -246,9 +275,10 @@ function pintar() {
   poner("visitante", (el) => { el.textContent = d.visitante || ""; });
   poner("escudo-local", (el) => pintarEscudo(el, d.local, d.escudo_local));
   poner("escudo-visitante", (el) => pintarEscudo(el, d.visitante, d.escudo_visitante));
+  const m = marcadorVisible(d);
   poner("goles", (el) => {
-    el.innerHTML = d.marcador ? `<b>${esc(d.marcador[0])}</b><i>–</i><b>${esc(d.marcador[1])}</b>` : '<span class="rr-vs">vs</span>';
-    el.setAttribute("aria-label", d.marcador ? `${d.local} ${d.marcador[0]}, ${d.visitante} ${d.marcador[1]}` : "Sin marcador");
+    el.innerHTML = m ? `<b>${esc(m[0])}</b><i>–</i><b>${esc(m[1])}</b>` : '<span class="rr-vs">vs</span>';
+    el.setAttribute("aria-label", m ? `${d.local} ${m[0]}, ${d.visitante} ${m[1]}` : "Sin marcador");
   });
   poner("tiempo", (el) => { el.textContent = tiempoPartido(d); el.hidden = !el.textContent; });
   poner("ahorro", (el) => {
@@ -296,7 +326,7 @@ function crearAudio() {
     const v = Number(localStorage.getItem(VOLUMEN));
     if (v >= 0 && v <= 1 && localStorage.getItem(VOLUMEN) !== null) audio.volume = v;
   } catch (_) { /* nada */ }
-  audio.addEventListener("playing", () => { st.intento = 0; st.sinEmision = 0; cambiarFase("sonando"); vigilar(false); });
+  audio.addEventListener("playing", () => { st.intento = 0; st.sinEmisionDesde = 0; cambiarFase("sonando"); vigilar(false); });
   audio.addEventListener("waiting", () => { if (st.fase === "sonando") cambiarFase("conectando"); vigilar(true); });
   audio.addEventListener("stalled", () => vigilar(true));
   audio.addEventListener("error", () => { if (audio.getAttribute("src")) reconectar("error"); });
@@ -365,7 +395,8 @@ function reconectar(motivo) {
   const gen = ++st.generacion;
   cortarDescarga();
   if (!navigator.onLine) { cambiarFase("sin-red"); return; }   // sigue al volver la conexión (evento online)
-  const espera = ESPERAS[Math.min(st.intento, ESPERAS.length - 1)] * 1000;
+  let espera = ESPERAS[Math.min(st.intento, ESPERAS.length - 1)] * 1000;
+  if (st.sinEmisionDesde) espera = Math.min(espera, ESPERA_CORTE * 1000);
   st.intento++;
   cambiarFase("reconectando");
   clearTimeout(st.temporizador);
@@ -379,12 +410,16 @@ function reconectar(motivo) {
     }
     if (gen !== st.generacion) return;
     if (!st.datos.al_aire) {
-      // Dos comprobaciones seguidas sin emisión = terminó (una sola puede ser un corte breve del servidor)
-      st.sinEmision++;
-      if (st.sinEmision >= 2 || motivo === "fin") { terminar(); return; }
+      // Radio apagada a propósito (panel o Broadcast Studio): la transmisión terminó.
+      if (!st.datos.habilitada) { terminar(); return; }
+      // Prendida pero sin audio: se cortó el codificador o el servidor. Se insiste un rato,
+      // así el oyente no tiene que volver a tocar «Escuchar» después de un corte breve.
+      if (!st.sinEmisionDesde) st.sinEmisionDesde = Date.now();
+      if (Date.now() - st.sinEmisionDesde > GRACIA_CORTE) { terminar(); return; }
       reconectar(motivo);
       return;
     }
+    st.sinEmisionDesde = 0;
     conectar();
   }, espera);
 }
@@ -399,7 +434,7 @@ function terminar() {
 
 function alternar() {
   if (["sonando", "conectando", "reconectando", "sin-red"].includes(st.fase)) { pausar(); return; }
-  st.intento = 0; st.sinEmision = 0;
+  st.intento = 0; st.sinEmisionDesde = 0;
   if (st.datos && st.datos.al_aire) { if (!st.abierta) abrir(); conectar(); return; }
   pedirEstado().then((d) => { st.datos = d; if (st.fase === "terminada" && d.al_aire) st.fase = "detenida"; pintar(); }).catch(() => {});
 }
@@ -408,7 +443,7 @@ function alternar() {
 function iniciarSondeo() {
   if (st.sondeo) return;
   const vuelta = async () => {
-    st.sondeo = setTimeout(vuelta, document.hidden ? SONDEO_OCULTO : SONDEO_VISIBLE);
+    st.sondeo = setTimeout(vuelta, intervaloSondeo());
     if (!st.abierta) return;
     try {
       const nuevo = await pedirEstado();
@@ -419,7 +454,10 @@ function iniciarSondeo() {
       pintar();
     } catch (_) { /* se reintenta en la próxima vuelta */ }
   };
-  st.sondeo = setTimeout(vuelta, document.hidden ? SONDEO_OCULTO : SONDEO_VISIBLE);
+  st.sondeo = setTimeout(vuelta, intervaloSondeo());
+}
+function intervaloSondeo() {
+  return !document.hidden && st.fase === "sonando" ? SONDEO_VISIBLE : SONDEO_LENTO;
 }
 
 function relojVisible() {
@@ -561,6 +599,12 @@ function aviso(texto) {
 }
 
 /* ---------------- eventos globales ---------------- */
+/* Nunca radio y video a la vez: al abrir el video en vivo, la radio se pausa (no se cierra). */
+document.addEventListener("click", (e) => {
+  const v = e.target.closest('a[href*="youtube.com/"], a[href*="youtu.be/"]');
+  if (v && ["sonando", "conectando", "reconectando"].includes(st.fase)) pausar();
+}, true);
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-rr-accion], [data-radio-escuchar]");
   if (!b) return;
@@ -570,11 +614,12 @@ document.addEventListener("click", (e) => {
     const url = b.dataset.audioUrl;
     if (url && (!st.datos || !st.datos.audio_url)) st.datos = Object.assign({}, st.datos, { audio_url: url, al_aire: true, habilitada: true });
     abrir();
-    if (!["sonando", "conectando", "reconectando"].includes(st.fase)) { st.intento = 0; st.sinEmision = 0; conectar(); }
+    if (!["sonando", "conectando", "reconectando"].includes(st.fase)) { st.intento = 0; st.sinEmisionDesde = 0; conectar(); }
     if (!st.datos.campeonato) pedirEstado().then((d) => { st.datos = Object.assign({}, d, d.audio_url ? {} : { audio_url: st.datos.audio_url }); pintar(); }).catch(() => {});
     return;
   }
   const a = b.dataset.rrAccion;
+  if (a === "video") { if (st.fase !== "detenida") pausar(); return; }
   if (a === "alternar") alternar();
   else if (a === "expandir") expandir(!st.expandida);
   else if (a === "contraer") expandir(false);
@@ -586,7 +631,13 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.expan
 window.addEventListener("online", () => { if (st.fase === "sin-red") { st.intento = 0; reconectar("red"); } });
 window.addEventListener("offline", () => { if (["sonando", "conectando", "reconectando"].includes(st.fase)) { st.generacion++; cortarDescarga(); cambiarFase("sin-red"); } });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && st.abierta && st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {}); }
+  if (document.hidden || !st.abierta) return;
+  if (st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {}); }
+  // Al desbloquear el teléfono: si «suena» pero el audio quedó trabado, se reconecta al directo
+  if (st.fase === "sonando" && audio) {
+    const t = audio.currentTime, gen = st.generacion;
+    setTimeout(() => { if (gen === st.generacion && st.fase === "sonando" && audio.currentTime === t) reconectar("trabado"); }, 4000);
+  }
 });
 
 /* ---------------- navegación continua ---------------- */

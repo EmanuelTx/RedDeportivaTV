@@ -30,17 +30,20 @@ const AL_AIRE = {
   titulo: null, campeonato: "Torneo Integración de la Plaza", categoria: "Libre", jornada: "Fecha 7",
   local: "Libre Sport Caaguazú", visitante: "San Luis", escudo_local: null, escudo_visitante: null,
   marcador: [2, 1], periodo: "2T", reloj: { segundos: 1200, desde: new Date(Date.now() - 65000).toISOString() },
-  video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  video_url: null,          // el servidor solo manda video si la transmisión de YouTube está en vivo
   patrocinadores: [{ nombre: "Comercial Ejemplo", logo: null, enlace: "https://example.com", exclusivo: true }], actualizado_en: new Date().toISOString()
 };
-const APAGADA = { habilitada: true, al_aire: false, servidor: "ok" };
+const VIDEO = { titulo: "Área 4 · Cancha principal", url: "https://www.youtube.com/watch?v=iCsUq6GlX0Y", id: "iCsUq6GlX0Y" };
+const CON_VIDEO = { ...AL_AIRE, video_url: VIDEO.url };
+const SIN_AUDIO = { habilitada: true, al_aire: false, servidor: "ok" };          // prendida pero sin audio (corte)
+const FIN = { habilitada: false, al_aire: false, motivo: "desactivada" };          // apagada a propósito
 
 async function caso(movil) {
   const etiqueta = movil ? "celular" : "computadora";
   const { contexto, cerrar } = await abrir({ movil });
-  let estadoApi = { en_vivo: [], radio: APAGADA };
+  let estadoApi = { en_vivo: [], radio: FIN };
   let pedidosAudio = 0;
-  await contexto.route("**/api/en-vivo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(estadoApi) }));
+  await contexto.route("**/api/en-vivo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...estadoApi, ahora: new Date().toISOString() }) }));
   contexto.on("request", (q) => { if (q.url().startsWith(RADIO + "/vivo")) pedidosAudio++; });
   const p = await contexto.newPage();
   const errores = [];
@@ -60,11 +63,30 @@ async function caso(movil) {
   ok(pedidosAudio === 0, `${etiqueta}: no se descarga audio sin que la persona lo pida`);
   ok(await p.locator("#rdtv-radio").count() === 0, `${etiqueta}: sin reproductor flotante`);
 
-  /* 2. Al aire → Escuchar */
+  /* 1b. Radio y video son independientes */
+  const portada = async (estado) => { estadoApi = estado; await p.reload({ waitUntil: "networkidle" }); await esperar(400); };
+  await portada({ en_vivo: [VIDEO], radio: FIN });
+  ok(await p.locator(".envivo .envivo__boton").count() === 1 && await p.locator(".envivo__boton--oir").count() === 0 && await p.locator("[data-radio-escuchar]").count() === 0,
+    `${etiqueta}: solo video → solo «Ver»`);
+  await portada({ en_vivo: [VIDEO], radio: CON_VIDEO });
+  ok(await p.locator(".envivo .envivo__boton").count() === 2 && await p.locator(".envivo__boton--oir").count() === 1, `${etiqueta}: video y radio → «Ver» y «Escuchar»`);
+  await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-portada-video-y-radio.png`) });
+  await portada({ en_vivo: [VIDEO], radio: SIN_AUDIO });
+  ok(await p.locator(".envivo .envivo__boton").count() === 1 && await p.locator(".envivo__boton--oir").count() === 0, `${etiqueta}: la radio se cae → el video sigue igual`);
+  await portada({ en_vivo: [], radio: SIN_AUDIO });
+  ok(/No estamos al aire/i.test(await p.locator("#aire").innerText()), `${etiqueta}: radio prendida sin audio y sin video → «No estamos al aire»`);
+
+  /* 1c. Atraso del marcador: un gol recién cargado no se ve antes de escucharlo */
+  await portada({ en_vivo: [], radio: { ...AL_AIRE, marcador: [3, 1], cambio: { en: new Date().toISOString(), previo: [2, 1] }, retraso: 6 } });
+  const goles = () => p.locator("#aire .aire__goles").innerText().then((t) => t.replace(/\s+/g, ""));
+  ok(await goles() === "2–1", `${etiqueta}: durante el atraso se ve el marcador anterior`, await goles());
+  ok(await hasta(async () => (await goles()) === "3–1", 9000), `${etiqueta}: pasado el atraso aparece el gol`, await goles());
+
+  /* 2. Solo radio → solo Escuchar */
   estadoApi = { en_vivo: [], radio: AL_AIRE };
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForSelector("#aire.aire--vivo", { timeout: 8000 });
-  ok(await p.locator("#aire .aire__opcion--ver").count() === 1 && await p.locator("#aire .aire__opcion--oir").count() === 1, `${etiqueta}: al aire → «Ver en vivo» y «Escuchar en vivo»`);
+  ok(await p.locator("#aire .aire__opcion--ver").count() === 0 && await p.locator("#aire .aire__opcion--oir").count() === 1, `${etiqueta}: solo radio → solo «Escuchar en vivo»`);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-portada-al-aire.png`) });
   await p.locator("#aire .aire__opcion--oir").click();
   const sono = await hasta(async () => (await radio()).fase === "sonando", 10000);
@@ -125,7 +147,7 @@ async function caso(movil) {
   ok(/2T · \d\d:\d\d/.test(hoja), `${etiqueta}: muestra el tiempo de partido`);
   ok(/96 kbps/.test(hoja) && /MB por hora/.test(hoja), `${etiqueta}: indicador de ahorro de datos`);
   ok(/Presentado por/i.test(hoja) && /Comercial Ejemplo/.test(hoja), `${etiqueta}: patrocinador exclusivo`);
-  ok(await p.locator(".rr-hoja [data-rr='video']").isVisible(), `${etiqueta}: botón «Ver con video»`);
+  ok(await p.locator(".rr-hoja [data-rr='video']").isHidden(), `${etiqueta}: sin video en vivo no ofrece «Ver con video»`);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-hoja.png`) });
   await p.keyboard.press("Escape");
   ok(await p.locator(".rr-hoja").isHidden(), `${etiqueta}: Escape minimiza`);
@@ -148,28 +170,42 @@ async function caso(movil) {
   await p.locator(".rr-mini [data-rr-accion='alternar']").click();
   ok(await hasta(async () => (await radio()).fase === "sonando", 10000), `${etiqueta}: ▶ reanuda`);
 
-  /* 9. Fin de la emisión: la fuente se detiene → «terminó», sin reintentos infinitos */
-  estadoApi = { en_vivo: [], radio: APAGADA };
+  /* 9. Fin de la emisión: el operador apaga la radio → «terminó», sin reintentos */
+  estadoApi = { en_vivo: [], radio: FIN };
   await control("detener");
   ok(await hasta(async () => (await radio()).fase === "terminada", 40000), `${etiqueta}: fin de la emisión → «La transmisión terminó»`, (await radio()).fase);
   const antes = pedidosAudio; await esperar(4000);
   ok(pedidosAudio === antes, `${etiqueta}: terminada no sigue pidiendo audio`);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-terminada.png`) });
 
-  /* 10. Caída del servidor durante la emisión (el sitio sigue diciendo «al aire» un rato) */
+  /* 10. /radio/ con video en vivo: «Ver con video» pausa la radio (nunca audio y video a la vez) */
   await control("iniciar");
-  estadoApi = { en_vivo: [], radio: AL_AIRE };
+  estadoApi = { en_vivo: [VIDEO], radio: CON_VIDEO };
   await p.goto(BASE + "/radio/", { waitUntil: "networkidle" });
   await p.locator("[data-radio-pagina] [data-rr-accion='alternar']").click();
   ok(await hasta(async () => (await radio()).fase === "sonando", 10000), `${etiqueta}: /radio/ → suena desde la página`);
   ok(await p.locator(".rr-mini").isHidden(), `${etiqueta}: en /radio/ no se duplica la barra flotante`);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-pagina-radio.png`), fullPage: true });
-  await control("detener");                   // el servidor deja de emitir…
-  ok(await hasta(async () => ["reconectando", "conectando"].includes((await radio()).fase), 8000), `${etiqueta}: caída del servidor → intenta reconectar`);
-  estadoApi = { en_vivo: [], radio: APAGADA };   // …y el sitio confirma que ya no hay emisión
-  ok(await hasta(async () => (await radio()).fase === "terminada", 60000), `${etiqueta}: sin emisión confirmada → deja de intentar`);
+  const botonVideo = p.locator("[data-rr-accion='video']:visible").first();
+  ok(await hasta(async () => (await botonVideo.count()) === 1, 8000), `${etiqueta}: con video en vivo ofrece «Ver con video»`);
+  const [pestana] = await Promise.all([contexto.waitForEvent("page", { timeout: 8000 }).catch(() => null), botonVideo.click()]);
+  if (pestana) await pestana.close();
+  ok(await hasta(async () => (await radio()).fase === "pausada", 5000), `${etiqueta}: abrir el video pausa la radio`, (await radio()).fase);
+  await p.locator("[data-radio-pagina] [data-rr-accion='alternar']").click();
+  ok(await hasta(async () => (await radio()).fase === "sonando", 10000), `${etiqueta}: ▶ vuelve a la radio`);
 
-  /* 11. Cerrar */
+  /* 11. Corte del codificador o del servidor: sigue intentando y vuelve SOLA */
+  await control("detener");                   // el servidor deja de emitir…
+  estadoApi = { en_vivo: [VIDEO], radio: SIN_AUDIO };   // …y el sitio lo confirma (la radio sigue prendida)
+  ok(await hasta(async () => ["reconectando", "conectando"].includes((await radio()).fase), 8000), `${etiqueta}: corte → «Reconectando…»`);
+  await esperar(12000);
+  ok(["reconectando", "conectando"].includes((await radio()).fase), `${etiqueta}: a los 12 s sigue intentando (no abandona)`, (await radio()).fase);
+  await control("iniciar"); estadoApi = { en_vivo: [VIDEO], radio: CON_VIDEO };
+  ok(await hasta(async () => (await radio()).fase === "sonando", 15000), `${etiqueta}: vuelve el audio → suena sin tocar nada`, (await radio()).fase);
+  await control("detener"); estadoApi = { en_vivo: [VIDEO], radio: FIN };   // el operador apaga la radio
+  ok(await hasta(async () => (await radio()).fase === "terminada", 20000), `${etiqueta}: radio apagada → «La transmisión terminó»`, (await radio()).fase);
+
+  /* 12. Cerrar */
   await control("iniciar");
   await p.locator("[data-radio-pagina]").isVisible();
   await p.goto(BASE + "/noticias", { waitUntil: "networkidle" });

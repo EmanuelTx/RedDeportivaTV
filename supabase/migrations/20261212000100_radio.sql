@@ -49,12 +49,14 @@ end $$;
 create extension if not exists pg_net with schema extensions;
 create extension if not exists pg_cron;
 
--- Direcciones válidas para el servidor de audio: HTTPS (o http SOLO en la PC de desarrollo)
+-- Direcciones válidas para el servidor de audio: HTTPS; http SOLO para pruebas en la PC de
+-- desarrollo o en la red local de la casa (127.0.0.1, localhost, 10.x, 172.16–31.x, 192.168.x).
+-- En la web publicada (HTTPS) el navegador bloquea el audio http: en producción va siempre https.
 create function private.url_audio_valida(p text)
 returns boolean language sql immutable set search_path = '' as $$
   select p is null or (char_length(p) <= 300 and (
     p ~ '^https://[A-Za-z0-9.-]+(:[0-9]{2,5})?(/[A-Za-z0-9._~/%-]*)?$' or
-    p ~ '^http://(127\.0\.0\.1|localhost)(:[0-9]{2,5})?(/[A-Za-z0-9._~/%-]*)?$'));
+    p ~ '^http://(127\.0\.0\.1|localhost|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3})(:[0-9]{2,5})?(/[A-Za-z0-9._~/%-]*)?$'));
 $$;
 
 -- ---------------------------------------------------------------------
@@ -76,6 +78,13 @@ create table public.radio (
   video_url          text check (video_url is null or (char_length(video_url) <= 300 and video_url ~ '^https://')),
   marcador_local     smallint check (marcador_local between 0 and 99),
   marcador_visitante smallint check (marcador_visitante between 0 and 99),
+  -- Sincronización con el audio: el marcador nuevo se muestra recién «retraso_marcador» segundos
+  -- después del cambio (el audio de la radio llega con unos segundos de atraso). Mientras tanto
+  -- se sigue mostrando el anterior. Lo mantiene el disparador private.radio_marcador_cambio().
+  marcador_previo_local     smallint check (marcador_previo_local between 0 and 99),
+  marcador_previo_visitante smallint check (marcador_previo_visitante between 0 and 99),
+  marcador_cambio_en timestamptz,
+  retraso_marcador   smallint not null default 8 check (retraso_marcador between 0 and 60),
   periodo            text check (char_length(periodo) between 1 and 24),
   reloj_segundos     integer not null default 0 check (reloj_segundos between 0 and 36000),
   reloj_desde        timestamptz,                             -- si tiene valor, el reloj corre desde ese instante
@@ -92,6 +101,26 @@ insert into public.radio (id) values (1);
 
 create trigger tocar_actualizado before update on public.radio
   for each row execute function private.tocar_actualizado();
+
+-- Guarda el marcador que el oyente todavía está escuchando cuando el marcador cambia.
+-- Si llega otro cambio antes de que venza el retraso, se conserva el que se ve en ese momento.
+create function private.radio_marcador_cambio()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.partido_id is distinct from old.partido_id then
+    new.marcador_previo_local := null; new.marcador_previo_visitante := null; new.marcador_cambio_en := null;
+  elsif (new.marcador_local, new.marcador_visitante) is distinct from (old.marcador_local, old.marcador_visitante) then
+    if old.marcador_cambio_en is null or old.marcador_cambio_en <= now() - make_interval(secs => old.retraso_marcador) then
+      new.marcador_previo_local := old.marcador_local;
+      new.marcador_previo_visitante := old.marcador_visitante;
+    end if;
+    new.marcador_cambio_en := now();
+  end if;
+  return new;
+end;
+$$;
+create trigger radio_marcador_cambio before update on public.radio
+  for each row execute function private.radio_marcador_cambio();
 
 -- ---------------------------------------------------------------------
 -- 2. Escudos (por equipo; opcionalmente distintos por campeonato)
@@ -250,10 +279,9 @@ begin
   end if;
   v_local := coalesce(r.local, p.equipo_local);
   v_visit := coalesce(r.visitante, p.equipo_visitante);
-  -- Video: el enlace propio de la radio o, si no hay, la transmisión de YouTube vigente
-  v_video := coalesce(r.video_url, (select t.youtube_url from public.transmisiones t
-                where t.en_vivo and (t.termina_en is null or t.termina_en > now())
-                order by t.actualizado_en desc limit 1));
+  -- Video: solo el enlace propio de la radio. Si el video está realmente en vivo lo decide
+  -- /api/en-vivo con la transmisión vigente (radio y video son independientes).
+  v_video := r.video_url;
   select coalesce(jsonb_agg(jsonb_build_object('nombre', s.nombre, 'logo', s.logo, 'enlace', s.enlace, 'exclusivo', s.exclusivo)
            order by s.exclusivo desc, s.orden, s.nombre), '[]'::jsonb)
     into v_patro
@@ -280,6 +308,12 @@ begin
     'escudo_local', case when v_local is not null then private.escudo_de(v_local, v_camp_id) end,
     'escudo_visitante', case when v_visit is not null then private.escudo_de(v_visit, v_camp_id) end,
     'marcador', case when r.marcador_local is not null then jsonb_build_array(r.marcador_local, r.marcador_visitante) end,
+    -- Mientras corre el retraso: el marcador anterior (o null si antes no había) y cuándo cambió
+    'cambio', case when r.marcador_cambio_en > now() - make_interval(secs => r.retraso_marcador)
+                   then jsonb_build_object('en', r.marcador_cambio_en,
+                          'previo', case when r.marcador_previo_local is not null
+                                         then jsonb_build_array(r.marcador_previo_local, r.marcador_previo_visitante) end) end,
+    'retraso', r.retraso_marcador,
     'periodo', r.periodo,
     'reloj', case when r.reloj_visible then jsonb_build_object('segundos', r.reloj_segundos, 'desde', r.reloj_desde) end,
     'video_url', v_video,
@@ -499,6 +533,7 @@ begin
     'habilitada', r.habilitada, 'calidad_kbps', r.calidad_kbps, 'partido_id', r.partido_id,
     'local', r.local, 'visitante', r.visitante, 'titulo', r.titulo,
     'marcador', case when r.marcador_local is not null then jsonb_build_array(r.marcador_local, r.marcador_visitante) end,
+    'retraso_marcador', r.retraso_marcador,
     'periodo', r.periodo, 'reloj', jsonb_build_object('segundos', r.reloj_segundos, 'desde', r.reloj_desde, 'visible', r.reloj_visible),
     'servidor', jsonb_build_object('comprobado_en', q.comprobado_en, 'recibe_audio', q.activa, 'oyentes', q.oyentes),
     'actualizado_en', r.actualizado_en);
@@ -509,6 +544,12 @@ revoke all on function public.radio_crear_clave(text), public.radio_claves(), pu
   public.radio_control(text, text, jsonb) from public;
 grant execute on function public.radio_crear_clave(text), public.radio_claves(), public.radio_revocar_clave(uuid) to authenticated;
 grant execute on function public.radio_control(text, text, jsonb) to anon, authenticated;
+
+-- Funciones internas: los visitantes no las ejecutan. Las que usan las reglas
+-- (CHECK e índice) al guardar desde el panel quedan solo para usuarios con sesión.
+revoke all on function private.escudo_de(text, uuid), private.clave_equipo(text),
+  private.url_audio_valida(text), private.radio_marcador_cambio() from public, anon;
+grant execute on function private.clave_equipo(text), private.url_audio_valida(text) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 10. Imágenes: bucket público «radio-medios» (escudos y logos)

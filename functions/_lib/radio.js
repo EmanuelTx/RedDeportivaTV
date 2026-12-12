@@ -17,7 +17,7 @@
    ========================================================= */
 import { configSupabase, rpc } from "./datos.js";
 
-const ESPERA_ICECAST_MS = 2500;
+const ESPERA_ICECAST_MS = 2000;   // si Icecast no contesta, la radio cuenta como «fuera del aire» (el video sigue igual)
 const RUTA_MEDIO_RE = /^(escudos|patrocinadores)\/[0-9a-f-]{36}\.(png|webp|jpg)$/;
 
 const medio = (ruta) => (ruta && RUTA_MEDIO_RE.test(ruta) ? "/img/radio/" + ruta : null);
@@ -64,6 +64,10 @@ export async function estadoRadio(ctx) {
 
   const marcador = Array.isArray(d.marcador) && d.marcador.length === 2 && d.marcador.every((n) => Number.isInteger(n)) ? d.marcador : null;
   const reloj = d.reloj && Number.isInteger(d.reloj.segundos) ? { segundos: d.reloj.segundos, desde: d.reloj.desde || null } : null;
+  const par = (m) => (Array.isArray(m) && m.length === 2 && m.every((n) => Number.isInteger(n)) ? m : null);
+  // Cambio de marcador todavía «en camino» por el atraso del audio (ver js/radio.js → marcadorVisible)
+  const cambio = d.cambio && typeof d.cambio.en === "string" ? { en: d.cambio.en, previo: par(d.cambio.previo) } : null;
+  const retraso = Number.isInteger(d.retraso) && d.retraso >= 0 && d.retraso <= 60 ? d.retraso : 0;
   return {
     habilitada: true,
     al_aire: servidor.recibe,                 // la única fuente de verdad del «EN VIVO»
@@ -81,9 +85,11 @@ export async function estadoRadio(ctx) {
     escudo_local: medio(d.escudo_local),
     escudo_visitante: medio(d.escudo_visitante),
     marcador,
+    cambio,
+    retraso,
     periodo: texto(d.periodo, 24),
     reloj,
-    video_url: httpsOk(d.video_url),
+    video_url: httpsOk(d.video_url),     // /api/en-vivo lo deja solo si el video está en vivo
     patrocinadores: (Array.isArray(d.patrocinadores) ? d.patrocinadores : []).slice(0, 6).map((p) => ({
       nombre: texto(p.nombre, 80), logo: medio(p.logo), enlace: httpsOk(p.enlace), exclusivo: Boolean(p.exclusivo)
     })).filter((p) => p.nombre),

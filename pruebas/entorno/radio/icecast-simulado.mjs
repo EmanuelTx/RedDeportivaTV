@@ -1,7 +1,7 @@
 // Servidor de radio SIMULADO para desarrollo (imita lo que usa la web de un Icecast 2.4 real).
 // No hace falta vMix, FFmpeg ni Icecast. Solo escucha en 127.0.0.1. NO es para producción.
 //
-//   node radio/icecast-simulado.mjs [--puerto 8150] [--montaje /vivo] [--generador] [--clave fuente-local]
+//   node radio/icecast-simulado.mjs [--puerto 8150] [--montaje /vivo] [--generador] [--clave fuente-local] [--red]
 //
 // Dos maneras de recibir audio:
 //   1) --generador: genera aquí mismo un audio de prueba (WAV PCM en tiempo real: ruido de
@@ -15,13 +15,17 @@
 //   GET /status-json.xsl    → {"icestats":{"source":{...,"listeners":N}}}; sin fuente no hay "source"
 // Controles SOLO para las pruebas automáticas (en Icecast real no existen):
 //   POST /_control/iniciar | /_control/detener | /_control/cortar-oyentes | /_control/estado
+//   POST /_control/congelar-fuente   deja de leer a la fuente externa sin cerrarla (como una red
+//                                    que se cae sin avisar): sirve para probar el -rw_timeout de FFmpeg
 import http from "node:http";
+import net from "node:net";
 
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : d; };
 const PUERTO = Number(arg("puerto", 8150));
 const MONTAJE = arg("montaje", "/vivo");
 const CLAVE = arg("clave", "fuente-local");
 const GENERADOR = process.argv.includes("--generador");
+const EN_RED = process.argv.includes("--red");   // escucha también en la red de la casa (prueba en celular real)
 
 /* ---------------- estado ---------------- */
 const oyentes = new Set();          // respuestas HTTP abiertas
@@ -90,23 +94,9 @@ function estadoJson() {
 }
 const arranque = new Date();
 
-http.createServer((req, res) => {
+const servidor = http.createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
-
-  /* --- fuente externa (FFmpeg/BUTT): PUT o SOURCE al montaje --- */
-  if ((req.method === "PUT" || req.method === "SOURCE") && url.pathname === MONTAJE) {
-    const [, b64] = String(req.headers.authorization || "").split(" ");
-    const [usuario, clave] = Buffer.from(b64 || "", "base64").toString().split(":");
-    if (usuario !== "source" || clave !== CLAVE) { res.writeHead(401, { "WWW-Authenticate": 'Basic realm="Icecast2 Server"' }); return res.end(); }
-    if (fuente) { res.writeHead(403); return res.end("Mountpoint in use"); }
-    res.writeHead(200);
-    fuente = { tipo: "externa", inicio: new Date(), contenido: req.headers["content-type"] || "audio/mpeg", detener: () => req.destroy() };
-    console.log("Fuente EXTERNA conectada:", fuente.contenido);
-    req.on("data", difundir);
-    req.on("close", () => terminarFuente("la fuente externa se desconectó"));
-    return;
-  }
 
   /* --- oyentes --- */
   if (req.method === "GET" && url.pathname === MONTAJE) {
@@ -130,12 +120,61 @@ http.createServer((req, res) => {
     if (accion === "iniciar" && !fuente) iniciarGenerador();
     else if (accion === "detener") terminarFuente("detenida desde el control de pruebas");
     else if (accion === "cortar-oyentes") { for (const r of oyentes) r.destroy(); oyentes.clear(); }
+    else if (accion === "congelar-fuente" && fuente && fuente.sock) {
+      fuente.sock.removeAllListeners("data"); fuente.sock.pause();
+      // Como Icecast (source-timeout = 10 s): una fuente que no manda nada se da por caída
+      const f = fuente; setTimeout(() => { if (fuente === f) terminarFuente("source-timeout: 10 s sin datos"); }, 10000);
+    }
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ fuente: fuente ? fuente.tipo : null, oyentes: oyentes.size, pico }));
   }
 
   res.writeHead(404, cors); res.end("No encontrado");
-}).listen(PUERTO, "127.0.0.1", () => {
+});
+
+/* --- fuente externa (FFmpeg/BUTT): PUT o SOURCE al montaje ---
+   Se atiende sobre el socket crudo, como Icecast: FFmpeg manda el PUT SIN Content-Length ni
+   chunked (el cuerpo dura lo que dure la conexión) y un servidor HTTP común lo daría por vacío. */
+function fuenteCruda(sock, inicial) {
+  let buf = inicial;
+  const conCabecera = () => {
+    const fin = buf.indexOf("\r\n\r\n");
+    if (fin < 0) { if (buf.length > 16384) sock.destroy(); return; }
+    sock.removeListener("data", juntar);
+    const lineas = buf.subarray(0, fin).toString("latin1").split("\r\n");
+    const [metodo, ruta] = lineas[0].split(" ");
+    const cab = {};
+    for (const l of lineas.slice(1)) { const i = l.indexOf(":"); if (i > 0) cab[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); }
+    const [, b64] = String(cab.authorization || "").split(" ");
+    const [usuario, clave] = Buffer.from(b64 || "", "base64").toString().split(":");
+    if (new URL(ruta, "http://x").pathname !== MONTAJE) return sock.end("HTTP/1.0 404 Not Found\r\n\r\n");
+    if (usuario !== "source" || clave !== CLAVE) return sock.end('HTTP/1.0 401 Authentication Required\r\nWWW-Authenticate: Basic realm="Icecast2 Server"\r\n\r\n');
+    if (fuente) return sock.end("HTTP/1.0 403 Forbidden\r\n\r\nMountpoint in use");
+    if (/100-continue/i.test(cab.expect || "")) sock.write("HTTP/1.1 100 Continue\r\n\r\n");
+    sock.write("HTTP/1.0 200 OK\r\n\r\n");
+    fuente = { tipo: "externa", inicio: new Date(), contenido: cab["content-type"] || "audio/mpeg", detener: () => sock.destroy(), sock };
+    console.log(`Fuente EXTERNA conectada (${metodo}):`, fuente.contenido);
+    const resto = buf.subarray(fin + 4);
+    if (resto.length) difundir(resto);
+    sock.on("data", difundir);
+    const f = fuente;
+    sock.on("close", () => { if (fuente === f) terminarFuente("la fuente externa se desconectó"); });
+  };
+  const juntar = (d) => { buf = Buffer.concat([buf, d]); conCabecera(); };
+  sock.on("data", juntar);
+  sock.on("error", () => {});
+  conCabecera();
+}
+
+net.createServer((sock) => {
+  sock.once("readable", () => {
+    const primero = sock.read();
+    if (!primero) return sock.destroy();
+    if (/^(PUT|SOURCE) /.test(primero.toString("latin1", 0, 8))) return fuenteCruda(sock, primero);
+    sock.unshift(primero);
+    servidor.emit("connection", sock);
+  });
+}).listen(PUERTO, EN_RED ? "0.0.0.0" : "127.0.0.1", () => {
   console.log(`Radio SIMULADA en http://127.0.0.1:${PUERTO}${MONTAJE}  (estado: /status-json.xsl)`);
   if (GENERADOR) iniciarGenerador();
 });

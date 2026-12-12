@@ -11,6 +11,7 @@ export async function onRequestGet(ctx) {
   try {
     const url = new URL(ctx.request.url);
     const r = await estadoRadio(ctx);
+    r.video_url = null;   // «Ver con video» lo decide /api/en-vivo (solo con un video realmente en vivo)
     const partido = r.local && r.visitante ? `${r.local} vs ${r.visitante}` : r.titulo || "";
     const titulo = r.al_aire && partido ? "Escuchá en vivo: " + partido : "RedDeportiva Radio";
     const estadoPublico = JSON.stringify(r);

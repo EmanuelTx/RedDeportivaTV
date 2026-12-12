@@ -1,7 +1,9 @@
 // Servidor LOCAL que imita Cloudflare Pages: sirve los archivos del repositorio y ejecuta
-// las Functions reales (functions/**) contra el proyecto de PRUEBAS. Solo escucha en localhost.
+// las Functions reales (functions/**) contra el proyecto de PRUEBAS. Solo escucha en localhost
+// (con RDTV_RED=1, también en la red de la casa, para probar en un celular real).
 //   node servidor-local.mjs [puerto]
 import http from "node:http";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,6 +16,9 @@ const puerto = Number(process.argv[2]) || PUERTO_LOCAL;
 // Modo de comparación: RDTV_MODO=produccion-lectura usa la base de PRODUCCIÓN solo para LEER (las Functions
 // solo hacen GET con la clave pública, como cualquier visitante). Nunca para pruebas con escritura.
 const LECTURA_PRODUCCION = process.env.RDTV_MODO === "produccion-lectura";
+// RDTV_RED=1: también escucha en la red de la casa (para probar en un celular real). Solo con PRUEBAS.
+const EN_RED = process.env.RDTV_RED === "1";
+if (EN_RED && LECTURA_PRODUCCION) throw new Error("RDTV_RED no se permite junto con produccion-lectura");
 let env;
 if (LECTURA_PRODUCCION) {
   const c = await (await fetch("https://reddeportivatv.pages.dev/api/config")).json();
@@ -81,4 +86,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
     res.end(fs.readFileSync(f));
   } catch (e) { console.error(e); res.writeHead(500); res.end("Error: " + e.message); }
-}).listen(puerto, "127.0.0.1", () => console.log(`Servidor de pruebas en http://localhost:${puerto}/ (proyecto de PRUEBAS)`));
+}).listen(puerto, EN_RED ? "0.0.0.0" : "127.0.0.1", () => {
+  console.log(`Servidor de pruebas en http://localhost:${puerto}/ (proyecto de PRUEBAS)`);
+  if (EN_RED) for (const l of Object.values(os.networkInterfaces()).flat()) if (l && l.family === "IPv4" && !l.internal) console.log(`  En la red de la casa: http://${l.address}:${puerto}/`);
+});

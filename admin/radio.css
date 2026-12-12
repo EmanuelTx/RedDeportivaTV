@@ -21,8 +21,8 @@
 .rd-escudo img, .rd-escudo__vacio { grid-row: span 2; width: 56px; height: 56px; object-fit: contain; }
 .rd-escudo__vacio { display: grid; place-items: center; border-radius: 50%; background: var(--black-3); font-weight: 800; color: var(--gray); }
 .rd-escudo .btn { justify-self: start; }
-.rd-marcador { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.rd-gol { display: grid; gap: .5rem; justify-items: center; padding: 1rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); text-align: center; }
+.rd-marcador { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.rd-gol { display: grid; gap: .5rem; justify-items: center; min-width: 0; padding: 1rem .4rem; border: 1px solid var(--line); border-radius: var(--radius); text-align: center; }
 .rd-gol__nombre { font-weight: 700; overflow-wrap: anywhere; }
 .rd-gol__mando { display: flex; align-items: center; gap: .9rem; }
 .rd-gol__mando .btn { width: 56px; height: 56px; padding: 0; font-size: 1.6rem; justify-content: center; }
@@ -41,7 +41,10 @@
 @media (max-width: 600px) {
   .rd-estado__fila { grid-template-columns: auto 1fr; }
   .rd-estado__fila > .btn { grid-column: 1 / -1; }
-  .rd-gol__mando .btn { width: 48px; height: 48px; }
+  .rd-marcador { gap: .5rem; }
+  .rd-gol__mando { gap: .45rem; }
+  .rd-gol__mando .btn { width: 44px; height: 44px; }
+  .rd-gol__num { font-size: 2.3rem; }
   .rd-previa iframe { height: 560px; }
 }
 @media (prefers-reduced-motion: reduce) { .rd-estado--vivo .rd-estado__luz { animation: none; } }

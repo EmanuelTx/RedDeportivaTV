@@ -6,7 +6,11 @@
    · Solo radio al aire: el módulo «Al aire» con «Escuchar» (y «Ver» si hay
      enlace al video).
    · Nada al aire: una barra discreta «No estamos al aire».
-   El estado se vuelve a consultar cada minuto. El «en vivo» de la radio lo
+   Los cuatro casos: video y radio → «Ver» y «Escuchar»; solo video → «Ver»;
+   solo radio → «Escuchar»; nada → «No estamos al aire». Son independientes:
+   si el servidor de radio falla, el video se sigue mostrando igual.
+   El estado se vuelve a consultar cada minuto (solo con la página a la vista;
+   si el reproductor de radio ya consultó hace poco, se usa su respuesta). El «en vivo» de la radio lo
    confirma el servidor de audio (no un botón): nunca se muestra un
    reproductor roto ni un indicador falso. NO reproduce nada solo.
    ========================================================= */
@@ -20,6 +24,23 @@
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   var OIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>';
   var firma = "";
+  var desfase = 0;          // hora del servidor − hora del teléfono
+  var ultimo = 0;           // última respuesta recibida (propia o del reproductor)
+
+  /* Marcador sincronizado con el audio de la radio (ver js/radio.js). */
+  var repinte = null;
+  function marcadorVisible(r) {
+    if (r.cambio && r.cambio.en) {
+      var falta = Date.parse(r.cambio.en) + (r.retraso || 0) * 1000 - (Date.now() + desfase);
+      if (falta > 0) {
+        clearTimeout(repinte);
+        repinte = setTimeout(function () { firma = ""; if (ultimoDato) aplicar(ultimoDato, true); }, Math.min(falta + 100, 61000));
+        return r.cambio.previo || null;
+      }
+    }
+    return r.marcador || null;
+  }
+  var ultimoDato = null;
 
   function el(tag, clase, texto) {
     var e = document.createElement(tag);
@@ -126,7 +147,8 @@
         var p = el("div", "aire__partido");
         var l = el("div", "aire__equipo"); l.appendChild(escudo(radio.local, radio.escudo_local)); l.appendChild(el("b", "", radio.local));
         var g = el("div", "aire__goles");
-        if (radio.marcador) { g.appendChild(document.createTextNode(radio.marcador[0])); g.appendChild(el("i", "", "–")); g.appendChild(document.createTextNode(radio.marcador[1])); }
+        var m = marcadorVisible(radio);
+        if (m) { g.appendChild(document.createTextNode(m[0])); g.appendChild(el("i", "", "–")); g.appendChild(document.createTextNode(m[1])); }
         else g.textContent = "vs";
         var v = el("div", "aire__equipo aire__equipo--der"); v.appendChild(escudo(radio.visitante, radio.escudo_visitante)); v.appendChild(el("b", "", radio.visitante));
         p.appendChild(l); p.appendChild(g); p.appendChild(v);
@@ -159,10 +181,12 @@
     aire.hidden = false;
   }
 
-  function aplicar(d) {
+  function aplicar(d, repinte) {
+    // La hora del servidor solo se toma de una respuesta recién llegada (un repintado reusa datos viejos)
+    if (!repinte) { ultimoDato = d; ultimo = Date.now(); if (d.ahora) desfase = Date.parse(d.ahora) - Date.now(); }
     var video = d.en_vivo && d.en_vivo[0];
     var radio = d.radio || null;
-    var nueva = JSON.stringify([video || null, radio && [radio.al_aire, radio.audio_url, radio.local, radio.visitante, radio.marcador, radio.titulo, radio.campeonato, radio.video_url, radio.escudo_local, radio.escudo_visitante]]);
+    var nueva = JSON.stringify([video || null, radio && [radio.al_aire, radio.audio_url, radio.local, radio.visitante, marcadorVisible(radio), radio.titulo, radio.campeonato, radio.video_url, radio.escudo_local, radio.escudo_visitante]]);
     if (nueva === firma) return;
     firma = nueva;
     if (video) {
@@ -176,17 +200,19 @@
   }
 
   function consultar() {
-    fetch("/api/en-vivo")
+    fetch("/api/en-vivo", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d) aplicar(d); })
       .catch(function () { /* sin cambios: nunca un estado inventado */ });
   }
 
   consultar();
+  // El reproductor de radio comparte sus respuestas: no hace falta consultar dos veces
+  document.addEventListener("rdtv:estado", function (e) { if (e.detail && cabecera.isConnected) aplicar(e.detail); });
   // Actualización automática mientras la portada está a la vista
   var cada = setInterval(function () {
     if (!document.getElementById("header")) { clearInterval(cada); return; }   // se navegó a otra página
-    if (!document.hidden && cabecera.isConnected) consultar();
+    if (!document.hidden && cabecera.isConnected && Date.now() - ultimo > 50000) consultar();
     else if (!cabecera.isConnected) clearInterval(cada);
   }, 60000);
 })();
