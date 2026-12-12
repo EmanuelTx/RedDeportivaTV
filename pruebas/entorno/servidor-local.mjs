@@ -66,7 +66,12 @@ http.createServer(async (req, res) => {
       const fn = mod["onRequest" + metodo[0] + metodo.slice(1).toLowerCase()] || mod.onRequest;
       if (!fn) break;
       const params = Object.fromEntries(r.nombres.map((n, i) => [n, decodeURIComponent(m[i + 1] ?? "")]));
-      const cuerpoReq = new Request(url.href, { method: req.method, headers: req.headers });
+      let cuerpo;
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        const trozos = []; for await (const t of req) trozos.push(t);
+        cuerpo = Buffer.concat(trozos);
+      }
+      const cuerpoReq = new Request(url.href, { method: req.method, headers: req.headers, body: cuerpo });
       const resp = await fn({ request: cuerpoReq, env, params, data: {}, waitUntil() {}, next: () => assets.fetch(cuerpoReq), env_: undefined });
       res.writeHead(resp.status, Object.fromEntries([...resp.headers.entries(), ["cache-control", "no-store"]]));
       return res.end(Buffer.from(await resp.arrayBuffer()));

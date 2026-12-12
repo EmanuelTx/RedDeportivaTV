@@ -82,6 +82,7 @@ const ICONOS = {
   fotos: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
   campeonatos: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',
   videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  radio: '<circle cx="12" cy="12" r="2.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
   agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3v3h-3z"/>',
   nosotros: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/>',
   buscar: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
@@ -96,6 +97,7 @@ function seccionDe(ruta) {
   if (ruta.startsWith("/noticias")) return "noticias";
   if (ruta.startsWith("/campeonatos")) return "campeonatos";
   if (ruta.startsWith("/agenda")) return "agenda";
+  if (ruta.startsWith("/radio")) return "radio";
   if (/^\/(coberturas|dias|jornadas|albumes)/.test(ruta)) return "fotos";
   return "";
 }
@@ -112,6 +114,7 @@ export function marcoApp(ruta, { q = "" } = {}) {
       ${item("noticias", "/noticias", "Noticias")}
       ${item("fotos", "/coberturas", "Fotos")}
       ${item("agenda", "/agenda/", "Agenda")}
+      ${item("radio", "/radio/", "Radio en vivo")}
       ${item("campeonatos", "/#campeonatos", "Campeonatos")}
       ${item("videos", "/#videos", "Videos")}
       ${item("nosotros", "/#nosotros", "Nosotros")}
@@ -226,6 +229,7 @@ ${marco.inferior}
   <script src="/js/coberturas.js"></script>
 ${extraJs.map((s) => `  <script src="${esc(s)}"></script>`).join("\n")}
 ${modulos.map((s) => `  <script type="module" src="${esc(s)}"></script>`).join("\n")}
+  <script type="module" src="/js/radio.js?v=2026-12-12"></script>
 </body>
 </html>`;
 

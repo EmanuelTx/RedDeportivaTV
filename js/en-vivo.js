@@ -1,17 +1,25 @@
 /* =========================================================
-   EN VIVO en la web (versión Cloudflare).
-   Si hay una transmisión activa en el panel, muestra un panel grande
-   debajo del menú: miniatura de YouTube, etiqueta EN VIVO, título y un
-   botón para verla. NO reproduce nada solo: el botón abre YouTube.
-   Si no hay ninguna, no muestra nada y la web queda exactamente igual.
+   EN VIVO en la portada (versión Cloudflare).
+   Consulta /api/en-vivo (video de YouTube + radio) y muestra:
+   · Transmisión con video activa: el panel grande debajo del menú, con
+     «Ver transmisión en vivo» y, si la radio está al aire, «Escuchar».
+   · Solo radio al aire: el módulo «Al aire» con «Escuchar» (y «Ver» si hay
+     enlace al video).
+   · Nada al aire: una barra discreta «No estamos al aire».
+   El estado se vuelve a consultar cada minuto. El «en vivo» de la radio lo
+   confirma el servidor de audio (no un botón): nunca se muestra un
+   reproductor roto ni un indicador falso. NO reproduce nada solo.
    ========================================================= */
 (function () {
   "use strict";
   if (location.protocol === "file:") return;
   var cabecera = document.getElementById("header");
+  var aire = document.getElementById("aire");
   if (!cabecera) return;
 
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  var OIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>';
+  var firma = "";
 
   function el(tag, clase, texto) {
     var e = document.createElement(tag);
@@ -20,13 +28,22 @@
     return e;
   }
 
-  function pintar(t) {
+  function botonEscuchar(radio, clase) {
+    var b = el("button", clase);
+    b.type = "button";
+    b.setAttribute("data-radio-escuchar", "");
+    b.setAttribute("data-audio-url", radio.audio_url);
+    return b;
+  }
+
+  /* ---------- Panel grande (hay video) ---------- */
+  function pintarPanel(t, radio) {
+    var viejo = document.querySelector(".envivo");
+    if (viejo) viejo.remove();
     var panel = el("section", "envivo");
     panel.setAttribute("aria-labelledby", "envivoTitulo");
-
     var dentro = el("div", "container envivo__inner");
 
-    /* Miniatura (enlace a YouTube) */
     var media = el("a", "envivo__media");
     media.href = t.url; media.target = "_blank"; media.rel = "noopener";
     media.setAttribute("aria-label", "Ver la transmisión en vivo en YouTube: " + t.titulo);
@@ -35,7 +52,6 @@
       img.alt = ""; img.width = 480; img.height = 360; img.decoding = "async"; img.fetchPriority = "high";
       img.src = "https://i.ytimg.com/vi/" + t.id + "/hqdefault.jpg";
       media.appendChild(img);
-      // Mejor calidad si existe (maxres no está en todos los videos)
       var grande = new Image();
       grande.onload = function () { if (grande.naturalWidth > 600) img.src = grande.src; };
       grande.src = "https://i.ytimg.com/vi/" + t.id + "/maxresdefault.jpg";
@@ -52,18 +68,28 @@
     play.innerHTML = PLAY;
     media.appendChild(play);
 
-    /* Texto y botón */
     var info = el("div", "envivo__info");
     info.appendChild(el("p", "envivo__etiqueta", "Transmisión en directo"));
     var titulo = el("h2", "envivo__titulo", t.titulo);
     titulo.id = "envivoTitulo";
     info.appendChild(titulo);
-    info.appendChild(el("p", "envivo__texto", "Seguí el partido en vivo por YouTube. Se abre en una pestaña nueva."));
+    var conRadio = radio && radio.al_aire && radio.audio_url;
+    info.appendChild(el("p", "envivo__texto", conRadio
+      ? "Miralo en YouTube o escuchá solo el audio, con muchos menos datos."
+      : "Seguí el partido en vivo por YouTube. Se abre en una pestaña nueva."));
+    var botones = el("div", "envivo__botones");
     var boton = el("a", "envivo__boton");
     boton.href = t.url; boton.target = "_blank"; boton.rel = "noopener";
     boton.innerHTML = PLAY;
     boton.appendChild(document.createTextNode("Ver transmisión en vivo"));
-    info.appendChild(boton);
+    botones.appendChild(boton);
+    if (conRadio) {
+      var oir = botonEscuchar(radio, "envivo__boton envivo__boton--oir");
+      oir.innerHTML = OIR;
+      oir.appendChild(document.createTextNode("Escuchar en vivo"));
+      botones.appendChild(oir);
+    }
+    info.appendChild(botones);
 
     dentro.appendChild(media);
     dentro.appendChild(info);
@@ -72,8 +98,95 @@
     cabecera.after(panel);
   }
 
-  fetch("/api/en-vivo")
-    .then(function (r) { return r.ok ? r.json() : { en_vivo: [] }; })
-    .then(function (d) { if (d.en_vivo && d.en_vivo[0]) pintar(d.en_vivo[0]); })
-    .catch(function () { /* sin panel */ });
+  /* ---------- Módulo «Al aire» de la portada ---------- */
+  function escudo(nombre, ruta) {
+    var s = el("span", "rr-escudo");
+    if (ruta) {
+      var i = el("img"); i.src = ruta; i.alt = ""; i.width = 48; i.height = 48; i.decoding = "async";
+      s.appendChild(i);
+    } else {
+      var ini = String(nombre || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join("").toUpperCase();
+      s.appendChild(el("span", "rr-monograma", ini || "?"));
+    }
+    return s;
+  }
+
+  function pintarAire(radio) {
+    if (!aire) return;
+    aire.innerHTML = "";
+    aire.className = "aire";
+    if (radio && radio.al_aire && radio.audio_url) {
+      aire.classList.add("aire--vivo");
+      var cab = el("div", "aire__cab");
+      cab.appendChild(el("span", "rr-placa", "En vivo"));
+      var torneo = [radio.campeonato || radio.titulo, radio.categoria, radio.jornada].filter(Boolean).join(" · ");
+      if (torneo) cab.appendChild(el("span", "aire__torneo", torneo));
+      aire.appendChild(cab);
+      if (radio.local && radio.visitante) {
+        var p = el("div", "aire__partido");
+        var l = el("div", "aire__equipo"); l.appendChild(escudo(radio.local, radio.escudo_local)); l.appendChild(el("b", "", radio.local));
+        var g = el("div", "aire__goles");
+        if (radio.marcador) { g.appendChild(document.createTextNode(radio.marcador[0])); g.appendChild(el("i", "", "–")); g.appendChild(document.createTextNode(radio.marcador[1])); }
+        else g.textContent = "vs";
+        var v = el("div", "aire__equipo aire__equipo--der"); v.appendChild(escudo(radio.visitante, radio.escudo_visitante)); v.appendChild(el("b", "", radio.visitante));
+        p.appendChild(l); p.appendChild(g); p.appendChild(v);
+        aire.appendChild(p);
+      } else {
+        aire.appendChild(el("h2", "aire__titulo", radio.titulo || "Estamos al aire"));
+      }
+      var op = el("div", "aire__opciones");
+      if (radio.video_url) {
+        var ver = el("a", "aire__opcion aire__opcion--ver");
+        ver.href = radio.video_url; ver.target = "_blank"; ver.rel = "noopener";
+        ver.innerHTML = PLAY + "<span><strong>Ver en vivo</strong><small>Video en YouTube</small></span>";
+        op.appendChild(ver);
+      }
+      var oir = botonEscuchar(radio, "aire__opcion aire__opcion--oir");
+      var kbps = radio.calidad_kbps || 96;
+      oir.innerHTML = OIR + "<span><strong>Escuchar en vivo</strong><small>Solo audio · ≈" + Math.round(kbps * 0.45) + " MB por hora</small></span>";
+      op.appendChild(oir);
+      aire.appendChild(op);
+    } else {
+      var barra = el("p", "aire__barra");
+      var punto = el("i", "rr-punto"); punto.setAttribute("aria-hidden", "true");
+      barra.appendChild(punto);
+      barra.appendChild(el("strong", "", "No estamos al aire"));
+      barra.appendChild(el("span", "", "Cuando transmitamos un partido, acá vas a poder verlo o escucharlo."));
+      var ag = el("a", "", "Ver la agenda"); ag.href = "/agenda/";
+      barra.appendChild(ag);
+      aire.appendChild(barra);
+    }
+    aire.hidden = false;
+  }
+
+  function aplicar(d) {
+    var video = d.en_vivo && d.en_vivo[0];
+    var radio = d.radio || null;
+    var nueva = JSON.stringify([video || null, radio && [radio.al_aire, radio.audio_url, radio.local, radio.visitante, radio.marcador, radio.titulo, radio.campeonato, radio.video_url, radio.escudo_local, radio.escudo_visitante]]);
+    if (nueva === firma) return;
+    firma = nueva;
+    if (video) {
+      pintarPanel(video, radio);
+      if (aire) { aire.hidden = true; aire.innerHTML = ""; }
+    } else {
+      var viejo = document.querySelector(".envivo");
+      if (viejo) { viejo.remove(); document.body.classList.remove("hay-envivo"); }
+      pintarAire(radio);
+    }
+  }
+
+  function consultar() {
+    fetch("/api/en-vivo")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) aplicar(d); })
+      .catch(function () { /* sin cambios: nunca un estado inventado */ });
+  }
+
+  consultar();
+  // Actualización automática mientras la portada está a la vista
+  var cada = setInterval(function () {
+    if (!document.getElementById("header")) { clearInterval(cada); return; }   // se navegó a otra página
+    if (!document.hidden && cabecera.isConnected) consultar();
+    else if (!cabecera.isConnected) clearInterval(cada);
+  }, 60000);
 })();

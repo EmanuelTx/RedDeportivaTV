@@ -29,7 +29,8 @@
 
   <link rel="stylesheet" href="css/styles.css?v=2026-12-05b">
   <link rel="stylesheet" href="css/fuentes.css?v=2026-12-07">
-  <link rel="stylesheet" href="css/en-vivo.css?v=2026-12-05b">
+  <link rel="stylesheet" href="css/en-vivo.css?v=2026-12-12">
+  <link rel="stylesheet" href="/css/radio.css?v=2026-12-12">
   <link rel="stylesheet" href="css/coberturas.css?v=2026-12-05b">
   <link rel="stylesheet" href="css/visual.css?v=2026-12-05b">
   <link rel="stylesheet" href="css/portada.css?v=2026-12-05b">
@@ -88,6 +89,7 @@
       <li><a class="lado__item" href="/noticias"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Noticias</span></a></li>
       <li><a class="lado__item" href="/coberturas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Fotos</span></a></li>
       <li><a class="lado__item" href="/agenda/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3v3h-3z"/></svg><span>Agenda</span></a></li>
+      <li><a class="lado__item" href="/radio/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span>Radio en vivo</span></a></li>
       <li><a class="lado__item" href="#campeonatos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg><span>Campeonatos</span></a></li>
       <li><a class="lado__item" href="#videos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Videos</span></a></li>
       <li><a class="lado__item" href="#nosotros"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/></svg><span>Nosotros</span></a></li>
@@ -107,6 +109,10 @@
 
   <main id="contenido" class="inicio">
     <h1 class="solo-lectores">La Red Deportiva TV: fotos, noticias y transmisiones de futsal en Ciudad del Este</h1>
+
+    <!-- Al aire: js/en-vivo.js muestra «Ver» y «Escuchar» cuando hay una transmisión real,
+         o «No estamos al aire» cuando no. Sin datos queda oculto (nunca un «en vivo» falso). -->
+    <section class="aire" id="aire" aria-live="polite" hidden></section>
 
     <div class="inicio__grilla">
       <!-- Campeonatos (accesos rápidos). functions/index.js los completa. -->
@@ -295,8 +301,9 @@
   <script src="js/data.js"></script>
   <script src="js/main.js"></script>
   <script src="js/publicacion.js"></script>
-  <script src="js/en-vivo.js"></script>
+  <script src="js/en-vivo.js?v=2026-12-12"></script>
   <script src="js/coberturas.js"></script>
   <script src="js/inicio-coberturas.js"></script>
+  <script type="module" src="/js/radio.js?v=2026-12-12"></script>
 </body>
 </html>

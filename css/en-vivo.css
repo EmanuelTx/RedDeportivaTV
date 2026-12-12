@@ -102,3 +102,9 @@
   .envivo, .envivo::after, .envivo__punto, .envivo__play::before { animation: none; }
   .envivo__media:hover img, .envivo__boton:hover { transform: none; }
 }
+
+/* Ver y Escuchar (cuando la radio también está al aire) */
+.envivo__botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.envivo__boton--oir { background: transparent; color: var(--white); box-shadow: inset 0 0 0 2px var(--white); cursor: pointer; border: 0; }
+.envivo__boton--oir svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.envivo__boton--oir:hover { background: var(--white); color: var(--black); }

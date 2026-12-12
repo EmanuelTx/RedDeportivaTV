@@ -16,6 +16,7 @@ import * as coberturas from "./coberturas.js";
 import * as dias from "./dias.js";
 import * as rapida from "./rapida.js";
 import * as agenda from "./agenda.js";
+import * as radio from "./radio.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -31,6 +32,7 @@ const SECCIONES = {
   partidos: (main, p) => catalogos.vista(main, "partidos", p),
   envivo: (main) => transmisiones.vista(main),
   agenda: (main, p) => agenda.vista(main, p),
+  radio: (main) => radio.vista(main),
   cuenta: (main) => vistaCuenta(main)
 };
 
@@ -230,7 +232,8 @@ async function vistaInicio(main) {
     h("nav", { class: "accesos", "aria-label": "Lo más usado" },
       acceso("#/publicar", "Publicar fotos", "Elegí el campeonato y las fotos. Listo.", "acceso--principal"),
       acceso("#/noticias/nuevo", "Escribir una noticia", "Título, texto y una foto."),
-      acceso("#/envivo", "Transmitir en vivo", "Pegá el enlace de YouTube.")),
+      acceso("#/envivo", "Transmitir en vivo", "Pegá el enlace de YouTube."),
+      acceso("#/radio", "Radio en vivo", "Partido, marcador y audio.")),
     h("nav", { class: "accesos accesos--secundarios", "aria-label": "Revisar y corregir" },
       acceso("#/coberturas", "Mis coberturas", "Corregir o agregar fotos."),
       acceso("#/noticias", "Mis noticias", "Corregir o despublicar."),

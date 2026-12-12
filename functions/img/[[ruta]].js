@@ -12,6 +12,8 @@
      navegador podría pedirle a Supabase.
    - Solo acepta rutas con la forma exacta que genera el panel
      (albumes|noticias/<uuid>/<nombre>.jpg|png|webp).
+   - Radio (escudos y logos de patrocinadores): /img/radio/<carpeta>/<uuid>.ext
+     sale del bucket público «radio-medios» (solo los admins suben ahí).
 
    Fotos despublicadas o borradas: la copia guardada se vuelve a verificar
    con Supabase cada FRESCO segundos mediante una consulta condicional
@@ -21,6 +23,7 @@
    el navegador del visitante la guarde: NAVEGADOR segundos).
    ========================================================= */
 import { configSupabase, BUCKET_PUBLICO, RUTA_FOTO_RE as RUTA_RE } from "../_lib/datos.js";
+const RUTA_RADIO_RE = /^radio\/(escudos|patrocinadores)\/[0-9a-f-]{36}\.(png|webp|jpg)$/;
 const TIPOS = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const FRESCO = 300;          // cada cuánto se verifica con Supabase (s)
 const NAVEGADOR = 300;       // cuánto la guarda el navegador del visitante (s)
@@ -48,13 +51,14 @@ function paraVisitante(cuerpo, tipo, etag) {
 export async function onRequestGet(ctx) {
   const partes = [].concat(ctx.params.ruta || []);
   const ruta = partes.join("/");
-  if (!RUTA_RE.test(ruta)) return noEncontrada();
+  const deRadio = RUTA_RADIO_RE.test(ruta);
+  if (!RUTA_RE.test(ruta) && !deRadio) return noEncontrada();
   let cfg;
   try { cfg = configSupabase(ctx.env); } catch (_) { cfg = null; }
   if (!cfg) return noEncontrada();
 
   const tipo = TIPOS[ruta.split(".").pop()];
-  const origen = cfg.url + "/storage/v1/object/public/" + BUCKET_PUBLICO + "/" + ruta;
+  const origen = cfg.url + "/storage/v1/object/public/" + (deRadio ? "radio-medios/" + ruta.slice(6) : BUCKET_PUBLICO + "/" + ruta);
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const clave = new Request(new URL(ctx.request.url).origin + "/img/" + ruta, { method: "GET" });
 

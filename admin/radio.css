@@ -1,0 +1,47 @@
+/* =========================================================
+   Panel · Radio en vivo (sobre «Mesa de trabajo clara»)
+   ========================================================= */
+.rd-estado__fila { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
+.rd-estado__fila h2 { margin: 0; font-size: 1.35rem; }
+.rd-estado__fila .nota { margin: .2rem 0 0; }
+.rd-estado__luz { width: 18px; height: 18px; border-radius: 50%; background: #9a9a9a; box-shadow: 0 0 0 5px rgba(0, 0, 0, .06); }
+.rd-estado--vivo .rd-estado__luz { background: var(--red); box-shadow: 0 0 0 5px rgba(209, 5, 18, .18); animation: rdLatido 1.6s ease-in-out infinite; }
+.rd-estado--espera .rd-estado__luz { background: #e0a800; box-shadow: 0 0 0 5px rgba(224, 168, 0, .2); }
+.rd-estado--alerta .rd-estado__luz { background: var(--error); }
+.rd-estado--vivo h2 { color: var(--red); }
+@keyframes rdLatido { 50% { opacity: .35; } }
+.rd-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin: 1rem 0 0; }
+.rd-cifras div { padding: .7rem .9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--black); }
+.rd-cifras dt { font-size: .85rem; color: var(--gray); }
+.rd-cifras dd { margin: .15rem 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
+.rd-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 1rem; }
+.rd-escudos h3 { margin: 1.25rem 0 .5rem; font-size: 1.05rem; }
+.rd-escudos__fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
+.rd-escudo { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; gap: .2rem .8rem; align-items: center; padding: .7rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.rd-escudo img, .rd-escudo__vacio { grid-row: span 2; width: 56px; height: 56px; object-fit: contain; }
+.rd-escudo__vacio { display: grid; place-items: center; border-radius: 50%; background: var(--black-3); font-weight: 800; color: var(--gray); }
+.rd-escudo .btn { justify-self: start; }
+.rd-marcador { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.rd-gol { display: grid; gap: .5rem; justify-items: center; padding: 1rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); text-align: center; }
+.rd-gol__nombre { font-weight: 700; overflow-wrap: anywhere; }
+.rd-gol__mando { display: flex; align-items: center; gap: .9rem; }
+.rd-gol__mando .btn { width: 56px; height: 56px; padding: 0; font-size: 1.6rem; justify-content: center; }
+.rd-gol__num { font-family: var(--font-display); font-size: 2.8rem; min-width: 2ch; line-height: 1; }
+.rd-tiempo { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin-top: 1rem; }
+.rd-tiempo .campo { margin: 0; min-width: 160px; }
+.rd-reloj { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; font-variant-numeric: tabular-nums; padding: .1rem .6rem; border-radius: 8px; background: #111; color: #fff; }
+.rd-patro, .rd-claves { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.rd-patro li, .rd-claves li { display: flex; align-items: center; gap: .9rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.rd-patro li > div, .rd-claves li > div { display: grid; flex: 1; min-width: 0; }
+.rd-patro small, .rd-claves small { color: var(--gray); font-size: .85rem; }
+.rd-patro img { height: 36px; width: auto; max-width: 120px; object-fit: contain; }
+.rd-clave { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: .9rem; padding: .7rem; margin: .5rem 0 1rem; }
+.rd-previa { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #000; }
+.rd-previa iframe { display: block; width: 100%; height: 640px; border: 0; }
+@media (max-width: 600px) {
+  .rd-estado__fila { grid-template-columns: auto 1fr; }
+  .rd-estado__fila > .btn { grid-column: 1 / -1; }
+  .rd-gol__mando .btn { width: 48px; height: 48px; }
+  .rd-previa iframe { height: 560px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-estado--vivo .rd-estado__luz { animation: none; } }

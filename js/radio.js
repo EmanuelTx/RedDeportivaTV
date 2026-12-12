@@ -1,0 +1,760 @@
+/* =========================================================
+   RedDeportiva Radio — reproductor de audio en vivo (todas las páginas)
+
+   Qué hace:
+   · No descarga NADA de audio hasta que la persona toca «Escuchar».
+   · Un único elemento <audio> para toda la visita: nunca dos conexiones.
+   · Al pausar se corta la descarga (ahorro de datos real); al reanudar se
+     vuelve al directo.
+   · Reconexión automática con esperas crecientes (1, 2, 4, 8, 15, 30 s).
+     Antes de reintentar consulta si la emisión sigue: si terminó, lo dice
+     y deja de intentar (sin estados falsos).
+   · Controles en la pantalla de bloqueo (Media Session API).
+   · Navegación continua: mientras la radio está abierta, los enlaces del
+     sitio cambian el contenido de la página sin recargarla, así el audio
+     no se corta ni se duplica. Ante cualquier problema, navegación normal.
+   · La animación de «onda» es decorativa y solo se mueve mientras suena:
+     el audio NO pasa por Web Audio, porque en iPhone eso corta el sonido
+     con la pantalla bloqueada.
+   ========================================================= */
+
+const API = "/api/en-vivo";
+const SESION = "rdtv-radio";              // sessionStorage: la radio estaba abierta
+const VOLUMEN = "rdtv-radio-volumen";     // localStorage
+const ESPERAS = [1, 2, 4, 8, 15, 30];     // segundos entre reintentos
+const SONDEO_VISIBLE = 15000;
+const SONDEO_OCULTO = 60000;
+const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
+const CSS = "/css/radio.css?v=2026-12-12";
+
+const st = {
+  datos: null,          // último estado de /api/en-vivo → radio
+  abierta: false,       // el reproductor está en pantalla
+  expandida: false,
+  fase: "detenida",     // detenida | conectando | sonando | pausada | reconectando | sin-red | terminada | bloqueada
+  intento: 0,
+  temporizador: null,
+  sondeo: null,
+  vigilante: null,
+  reloj: null,
+  sinEmision: 0,        // consultas seguidas sin emisión durante una reconexión
+  generacion: 0         // invalida reintentos viejos
+};
+let audio = null;
+let raiz = null;
+let cssPromesa = null;
+
+/* ---------------- utilidades ---------------- */
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const iniciales = (n) => String(n || "?").split(/\s+/).filter((p) => p && !/^(club|cd|c\.d\.|fc|sc|de|del|la|el)$/i.test(p)).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+const megasPorHora = (kbps) => Math.round(kbps * 0.45);  // kbps × 3600 s / 8 / 1000
+
+function guardarSesion() {
+  try {
+    if (st.abierta) sessionStorage.setItem(SESION, JSON.stringify({ t: Date.now() }));
+    else sessionStorage.removeItem(SESION);
+  } catch (_) { /* modo privado */ }
+}
+
+function cargarCss() {
+  if (cssPromesa) return cssPromesa;
+  if ([...document.styleSheets].some((s) => s.href && s.href.includes("/css/radio.css"))) return (cssPromesa = Promise.resolve());
+  cssPromesa = new Promise((ok) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = CSS; l.dataset.persistente = "";
+    l.onload = l.onerror = () => ok();
+    document.head.appendChild(l);
+    setTimeout(ok, 3000);
+  });
+  return cssPromesa;
+}
+
+async function pedirEstado() {
+  const r = await fetch(API, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!r.ok) throw new Error("estado " + r.status);
+  const d = await r.json();
+  return d && d.radio ? d.radio : { habilitada: false, al_aire: false };
+}
+
+/* ---------------- íconos ---------------- */
+const IC = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+  cerrar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  abrir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
+  bajar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>',
+  compartir: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
+  volumen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  hoja: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 6-13 14-14-1 8-6 14-14 14zM5 19l7-7"/></svg>'
+};
+
+/* ---------------- plantillas ---------------- */
+function onda(clase = "") {
+  return `<span class="rr-onda ${clase}" aria-hidden="true">${"<i></i>".repeat(clase ? 9 : 5)}</span>`;
+}
+
+function escudo(lado) {
+  return `<span class="rr-escudo" data-rr="escudo-${lado}"></span>`;
+}
+
+/* Reproductor completo (panel desplegado y página /radio/). Los datos se completan en pintar(). */
+export function plantillaCompleta() {
+  return `
+  <div class="rr-full" data-rr-full>
+    <div class="rr-full__cab">
+      <span class="rr-placa" data-rr="placa">Radio</span>
+      <span class="rr-conexion" data-rr="conexion" role="status" aria-live="polite"><i class="rr-punto" aria-hidden="true"></i><span>Comprobando…</span></span>
+    </div>
+    <p class="rr-torneo" data-rr="torneo"></p>
+    <div class="rr-marcador" data-rr="marcador">
+      <div class="rr-equipo">${escudo("local")}<span class="rr-equipo__nombre" data-rr="local"></span></div>
+      <div class="rr-centro">
+        <span class="rr-goles" data-rr="goles" aria-live="polite"></span>
+        <span class="rr-tiempo" data-rr="tiempo"></span>
+      </div>
+      <div class="rr-equipo">${escudo("visitante")}<span class="rr-equipo__nombre" data-rr="visitante"></span></div>
+    </div>
+    <div class="rr-mando">
+      <button class="rr-play rr-play--grande" type="button" data-rr-accion="alternar" aria-label="Escuchar">${IC.play}</button>
+      ${onda("rr-onda--grande")}
+      <label class="rr-volumen" data-rr="volumen-caja">
+        ${IC.volumen}<span class="solo-lectores">Volumen</span>
+        <input type="range" min="0" max="100" step="1" data-rr="volumen">
+      </label>
+    </div>
+    <p class="rr-ahorro" data-rr="ahorro">${IC.hoja}<span></span></p>
+    <div class="rr-acciones">
+      <a class="rr-boton rr-boton--video" data-rr="video" href="#" target="_blank" rel="noopener" hidden>${IC.video}<span>Ver con video</span></a>
+      <button class="rr-boton" type="button" data-rr-accion="compartir">${IC.compartir}<span>Compartir</span></button>
+    </div>
+    <div class="rr-patro" data-rr="patrocinadores" hidden></div>
+  </div>`;
+}
+
+function plantillaFlotante() {
+  return `
+  <div class="rr-mini" data-rr-mini>
+    <button class="rr-mini__info" type="button" data-rr-accion="expandir" aria-expanded="false" aria-controls="rr-hoja">
+      <span class="rr-mini__marca" data-rr="mini-marca" aria-hidden="true"></span>
+      <span class="rr-mini__textos">
+        <strong class="rr-mini__titulo" data-rr="mini-titulo">RedDeportiva Radio</strong>
+        <span class="rr-mini__estado" data-rr="mini-estado"><i class="rr-punto" aria-hidden="true"></i><span>Comprobando…</span></span>
+      </span>
+    </button>
+    ${onda()}
+    <button class="rr-play" type="button" data-rr-accion="alternar" aria-label="Escuchar">${IC.play}</button>
+    <button class="rr-icono" type="button" data-rr-accion="expandir" aria-label="Abrir el reproductor" data-rr="abrir">${IC.abrir}</button>
+    <button class="rr-icono" type="button" data-rr-accion="cerrar" aria-label="Cerrar la radio">${IC.cerrar}</button>
+  </div>
+  <div class="rr-hoja" id="rr-hoja" role="dialog" aria-label="RedDeportiva Radio" hidden>
+    <div class="rr-hoja__barra">
+      <span class="rr-hoja__marca">RedDeportiva <b>Radio</b></span>
+      <button class="rr-icono" type="button" data-rr-accion="contraer" aria-label="Minimizar el reproductor">${IC.bajar}</button>
+    </div>
+    ${plantillaCompleta()}
+  </div>`;
+}
+
+/* ---------------- textos de estado ---------------- */
+function textoFase() {
+  const d = st.datos;
+  switch (st.fase) {
+    case "conectando": return "Conectando…";
+    case "sonando": return "En vivo";
+    case "pausada": return "En pausa · sin consumir datos";
+    case "reconectando": return "Reconectando" + (st.intento > 1 ? " (intento " + st.intento + ")" : "") + "…";
+    case "sin-red": return "Sin conexión a Internet · reintenta sola";
+    case "terminada": return "La transmisión terminó";
+    case "bloqueada": return "Tocá ▶ para escuchar";
+    default:
+      if (!d) return "Comprobando…";
+      if (!d.habilitada || !d.al_aire) return "No estamos al aire";
+      return "Al aire · tocá ▶ para escuchar";
+  }
+}
+
+function claseFase() {
+  if (st.fase === "sonando") return "vivo";
+  if (["conectando", "reconectando"].includes(st.fase)) return "espera";
+  if (["sin-red", "terminada"].includes(st.fase)) return "error";
+  if (st.datos && st.datos.al_aire) return "aire";
+  return "apagada";
+}
+
+function tiempoPartido(d) {
+  if (!d || !d.reloj) return d && d.periodo ? d.periodo : "";
+  let s = d.reloj.segundos || 0;
+  if (d.reloj.desde) s += Math.max(0, Math.floor((Date.now() - Date.parse(d.reloj.desde)) / 1000));
+  s = Math.min(s, 36000);
+  const mm = String(Math.floor(s / 60)).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
+  return (d.periodo ? d.periodo + " · " : "") + mm + ":" + ss;
+}
+
+function tituloCorto(d) {
+  if (!d) return "RedDeportiva Radio";
+  if (d.local && d.visitante) {
+    return d.marcador ? `${d.local} ${d.marcador[0]}–${d.marcador[1]} ${d.visitante}` : `${d.local} vs ${d.visitante}`;
+  }
+  return d.titulo || d.campeonato || "RedDeportiva Radio";
+}
+
+/* ---------------- pintar ---------------- */
+function poner(sel, fn) { $$('[data-rr="' + sel + '"]').forEach(fn); }
+
+function pintarEscudo(el, nombre, ruta) {
+  const actual = el.dataset.ruta || "";
+  if (actual === (ruta || "") && el.dataset.nombre === (nombre || "")) return;
+  el.dataset.ruta = ruta || ""; el.dataset.nombre = nombre || "";
+  el.innerHTML = ruta
+    ? `<img src="${esc(ruta)}" alt="" width="96" height="96" decoding="async">`
+    : `<span class="rr-monograma">${esc(iniciales(nombre))}</span>`;
+}
+
+function pintar() {
+  const d = st.datos || {};
+  const fase = claseFase();
+  const sonando = st.fase === "sonando";
+  const activa = ["sonando", "conectando", "reconectando", "sin-red"].includes(st.fase);
+  document.documentElement.dataset.radio = fase;
+  $$(".rr-onda").forEach((o) => o.classList.toggle("rr-onda--activa", sonando));
+  $$("[data-rr-accion='alternar']").forEach((b) => {
+    b.innerHTML = activa ? IC.pausa : IC.play;
+    b.setAttribute("aria-label", activa ? "Pausar la radio" : "Escuchar la radio en vivo");
+    b.disabled = !activa && !(d.al_aire || st.fase === "bloqueada" || st.fase === "pausada");
+  });
+  poner("placa", (el) => {
+    el.textContent = d.al_aire ? "En vivo" : "Fuera del aire";
+    el.classList.toggle("rr-placa--off", !d.al_aire);
+  });
+  const txt = textoFase();
+  poner("conexion", (el) => { el.dataset.fase = fase; el.lastElementChild.textContent = txt; });
+  poner("mini-estado", (el) => {
+    el.dataset.fase = fase;
+    const t = tiempoPartido(d);
+    el.lastElementChild.textContent = st.fase === "sonando" && t ? "En vivo · " + t : txt;
+  });
+  poner("mini-titulo", (el) => { el.textContent = tituloCorto(d); });
+  poner("mini-marca", (el) => {
+    el.innerHTML = d.escudo_local ? `<img src="${esc(d.escudo_local)}" alt="" width="40" height="40">` : '<span class="rr-mini__logo">RD</span>';
+  });
+  poner("torneo", (el) => { el.textContent = [d.campeonato || d.titulo, d.categoria, d.jornada].filter(Boolean).join(" · ") || "RedDeportiva Radio"; });
+  const hayEquipos = Boolean(d.local && d.visitante);
+  poner("marcador", (el) => { el.hidden = !hayEquipos; });
+  poner("local", (el) => { el.textContent = d.local || ""; });
+  poner("visitante", (el) => { el.textContent = d.visitante || ""; });
+  poner("escudo-local", (el) => pintarEscudo(el, d.local, d.escudo_local));
+  poner("escudo-visitante", (el) => pintarEscudo(el, d.visitante, d.escudo_visitante));
+  poner("goles", (el) => {
+    el.innerHTML = d.marcador ? `<b>${esc(d.marcador[0])}</b><i>–</i><b>${esc(d.marcador[1])}</b>` : '<span class="rr-vs">vs</span>';
+    el.setAttribute("aria-label", d.marcador ? `${d.local} ${d.marcador[0]}, ${d.visitante} ${d.marcador[1]}` : "Sin marcador");
+  });
+  poner("tiempo", (el) => { el.textContent = tiempoPartido(d); el.hidden = !el.textContent; });
+  poner("ahorro", (el) => {
+    const k = d.calidad_kbps || 96;
+    el.lastElementChild.textContent = `Solo audio · ${k} kbps · ≈${megasPorHora(k)} MB por hora`;
+  });
+  poner("video", (el) => {
+    if (d.video_url) { el.href = d.video_url; el.hidden = false; } else el.hidden = true;
+  });
+  poner("patrocinadores", (el) => {
+    const lista = d.patrocinadores || [];
+    el.hidden = !lista.length;
+    const firma = JSON.stringify(lista);
+    if (el.dataset.firma === firma) return;
+    el.dataset.firma = firma;
+    el.innerHTML = lista.length ? `<span class="rr-patro__titulo">${lista.length === 1 && lista[0].exclusivo ? "Presentado por" : "Con el apoyo de"}</span>
+      <ul>${lista.map((p) => {
+        const cont = p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy" decoding="async" height="36">` : `<span>${esc(p.nombre)}</span>`;
+        return `<li>${p.enlace ? `<a href="${esc(p.enlace)}" target="_blank" rel="sponsored noopener">${cont}</a>` : cont}</li>`;
+      }).join("")}</ul>` : "";
+  });
+  poner("volumen-caja", (el) => { el.hidden = !volumenControlable(); });
+  poner("volumen", (el) => { if (audio && document.activeElement !== el) el.value = Math.round(audio.volume * 100); });
+  actualizarSesionMedia();
+}
+
+/* ---------------- audio ---------------- */
+let volumenOk = null;
+function volumenControlable() {
+  // iPhone/iPad: el volumen solo se cambia con los botones del teléfono
+  if (volumenOk === null) {
+    const a = document.createElement("audio");
+    try { a.volume = 0.5; volumenOk = a.volume === 0.5; } catch (_) { volumenOk = false; }
+  }
+  return volumenOk;
+}
+
+function crearAudio() {
+  if (audio) return audio;
+  audio = document.createElement("audio");
+  audio.preload = "none";
+  audio.setAttribute("playsinline", "");
+  audio.dataset.persistente = "";   // la navegación continua no lo toca
+  try {
+    const v = Number(localStorage.getItem(VOLUMEN));
+    if (v >= 0 && v <= 1 && localStorage.getItem(VOLUMEN) !== null) audio.volume = v;
+  } catch (_) { /* nada */ }
+  audio.addEventListener("playing", () => { st.intento = 0; st.sinEmision = 0; cambiarFase("sonando"); vigilar(false); });
+  audio.addEventListener("waiting", () => { if (st.fase === "sonando") cambiarFase("conectando"); vigilar(true); });
+  audio.addEventListener("stalled", () => vigilar(true));
+  audio.addEventListener("error", () => { if (audio.getAttribute("src")) reconectar("error"); });
+  audio.addEventListener("ended", () => reconectar("fin"));
+  audio.addEventListener("pause", () => {
+    // Pausa desde fuera (auriculares desconectados, llamada, controles del sistema).
+    // Si en realidad terminó o se cortó el flujo, llegan «ended»/«error» enseguida: eso no es una pausa.
+    if (!audio.getAttribute("src") || st.fase !== "sonando") return;
+    const gen = st.generacion;
+    setTimeout(() => {
+      if (gen !== st.generacion || st.fase !== "sonando" || !audio.paused) return;
+      if (audio.ended || audio.error || audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) reconectar("fin");
+      else pausar();
+    }, 250);
+  });
+  (raiz || document.body).appendChild(audio);
+  return audio;
+}
+
+function vigilar(activo) {
+  clearTimeout(st.vigilante);
+  if (activo) st.vigilante = setTimeout(() => { if (st.fase !== "sonando") reconectar("lento"); }, ESPERA_BUFFER);
+}
+
+function cortarDescarga() {
+  if (!audio) return;
+  clearTimeout(st.vigilante);
+  audio.removeAttribute("src");
+  try { audio.load(); } catch (_) { /* nada */ }   // libera la conexión: no se descarga nada más
+}
+
+function cambiarFase(f) {
+  st.fase = f;
+  pintar();
+}
+
+/* Conecta al directo. DEBE llamarse dentro del toque del usuario (iPhone exige el gesto). */
+function conectar() {
+  const d = st.datos;
+  if (!d || !d.audio_url) return;
+  crearAudio();
+  clearTimeout(st.temporizador);
+  const gen = ++st.generacion;
+  const sep = d.audio_url.includes("?") ? "&" : "?";
+  audio.src = d.audio_url + sep + "rdtv=" + Date.now();   // siempre el directo (sin audio viejo en memoria)
+  cambiarFase(st.intento ? "reconectando" : "conectando");
+  vigilar(true);
+  const p = audio.play();
+  if (p && p.catch) p.catch((e) => {
+    if (gen !== st.generacion) return;
+    if (e && e.name === "NotAllowedError") { cortarDescarga(); cambiarFase("bloqueada"); }
+    // Otros errores llegan también por el evento «error» → reconectar()
+  });
+  iniciarSondeo();
+}
+
+function pausar() {
+  st.generacion++;
+  clearTimeout(st.temporizador);
+  cortarDescarga();
+  cambiarFase("pausada");
+}
+
+function reconectar(motivo) {
+  if (["pausada", "detenida", "terminada", "bloqueada"].includes(st.fase)) return;
+  const gen = ++st.generacion;
+  cortarDescarga();
+  if (!navigator.onLine) { cambiarFase("sin-red"); return; }   // sigue al volver la conexión (evento online)
+  const espera = ESPERAS[Math.min(st.intento, ESPERAS.length - 1)] * 1000;
+  st.intento++;
+  cambiarFase("reconectando");
+  clearTimeout(st.temporizador);
+  st.temporizador = setTimeout(async () => {
+    if (gen !== st.generacion) return;
+    try {
+      st.datos = await pedirEstado();
+    } catch (_) {
+      if (gen === st.generacion) reconectar(motivo);  // el sitio tampoco responde: otro intento más tarde
+      return;
+    }
+    if (gen !== st.generacion) return;
+    if (!st.datos.al_aire) {
+      // Dos comprobaciones seguidas sin emisión = terminó (una sola puede ser un corte breve del servidor)
+      st.sinEmision++;
+      if (st.sinEmision >= 2 || motivo === "fin") { terminar(); return; }
+      reconectar(motivo);
+      return;
+    }
+    conectar();
+  }, espera);
+}
+
+function terminar() {
+  st.generacion++;
+  clearTimeout(st.temporizador);
+  cortarDescarga();
+  st.intento = 0;
+  cambiarFase("terminada");
+}
+
+function alternar() {
+  if (["sonando", "conectando", "reconectando", "sin-red"].includes(st.fase)) { pausar(); return; }
+  st.intento = 0; st.sinEmision = 0;
+  if (st.datos && st.datos.al_aire) { if (!st.abierta) abrir(); conectar(); return; }
+  pedirEstado().then((d) => { st.datos = d; if (st.fase === "terminada" && d.al_aire) st.fase = "detenida"; pintar(); }).catch(() => {});
+}
+
+/* ---------------- sondeo del estado (marcador, reloj, fin) ---------------- */
+function iniciarSondeo() {
+  if (st.sondeo) return;
+  const vuelta = async () => {
+    st.sondeo = setTimeout(vuelta, document.hidden ? SONDEO_OCULTO : SONDEO_VISIBLE);
+    if (!st.abierta) return;
+    try {
+      const nuevo = await pedirEstado();
+      st.datos = nuevo;
+      if (!nuevo.al_aire && ["detenida", "pausada", "bloqueada"].includes(st.fase)) {
+        // sin emisión y sin audio en curso: se informa (el audio en curso avisa solo si se corta)
+      }
+      pintar();
+    } catch (_) { /* se reintenta en la próxima vuelta */ }
+  };
+  st.sondeo = setTimeout(vuelta, document.hidden ? SONDEO_OCULTO : SONDEO_VISIBLE);
+}
+
+function relojVisible() {
+  clearInterval(st.reloj);
+  st.reloj = setInterval(() => {
+    if (document.hidden || !st.abierta || !st.datos || !st.datos.reloj || !st.datos.reloj.desde) return;
+    const t = tiempoPartido(st.datos);
+    poner("tiempo", (el) => { el.textContent = t; });
+    if (st.fase === "sonando") poner("mini-estado", (el) => { el.lastElementChild.textContent = "En vivo · " + t; });
+  }, 1000);
+}
+
+/* ---------------- Media Session (pantalla de bloqueo) ---------------- */
+function actualizarSesionMedia() {
+  if (!("mediaSession" in navigator)) return;
+  const d = st.datos || {};
+  try {
+    const arte = d.escudo_local ? [{ src: new URL(d.escudo_local, location.href).href, sizes: "96x96", type: "image/png" }] : [];
+    arte.push({ src: new URL("/assets/img/iconos/apple-touch-icon.png", location.href).href, sizes: "180x180", type: "image/png" });
+    const firma = tituloCorto(d) + "|" + (d.campeonato || "");
+    if (navigator.mediaSession.metadata && navigator.mediaSession._rdtv === firma) {
+      navigator.mediaSession.playbackState = st.fase === "sonando" ? "playing" : "paused";
+      return;
+    }
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: tituloCorto(d),
+      artist: "RedDeportiva Radio" + (d.campeonato ? " · " + d.campeonato : ""),
+      album: "En vivo",
+      artwork: arte
+    });
+    navigator.mediaSession._rdtv = firma;
+    navigator.mediaSession.playbackState = st.fase === "sonando" ? "playing" : "paused";
+  } catch (_) { /* navegadores sin soporte completo */ }
+}
+
+function prepararSesionMedia() {
+  if (!("mediaSession" in navigator)) return;
+  const accion = (n, fn) => { try { navigator.mediaSession.setActionHandler(n, fn); } catch (_) { /* no soportada */ } };
+  accion("play", () => { if (!["sonando", "conectando"].includes(st.fase)) { st.intento = 0; conectar(); } });
+  accion("pause", () => pausar());
+  accion("stop", () => cerrar());
+  // En directo no hay adelantar ni retroceder
+  ["seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].forEach((n) => accion(n, null));
+}
+
+/* ---------------- abrir / cerrar / expandir ---------------- */
+async function asegurarFlotante() {
+  if (raiz) return raiz;
+  await cargarCss();
+  raiz = document.createElement("section");
+  raiz.id = "rdtv-radio";
+  raiz.className = "rr";
+  raiz.dataset.persistente = "";
+  raiz.setAttribute("aria-label", "RedDeportiva Radio");
+  raiz.innerHTML = plantillaFlotante();
+  document.body.appendChild(raiz);
+  if (audio && audio.parentNode !== raiz) raiz.appendChild(audio);
+  enlazarVolumen(raiz);
+  relojVisible();
+  return raiz;
+}
+
+function abrir() {
+  st.abierta = true;
+  document.documentElement.classList.add("radio-abierta");
+  guardarSesion();
+  asegurarFlotante().then(() => { ajustarVisibilidadFlotante(); pintar(); });
+  prepararSesionMedia();
+  navegacionContinua(true);
+}
+
+function cerrar() {
+  st.generacion++;
+  clearTimeout(st.temporizador);
+  clearTimeout(st.sondeo); st.sondeo = null;
+  cortarDescarga();
+  st.fase = "detenida";
+  st.abierta = false;
+  st.expandida = false;
+  document.documentElement.classList.remove("radio-abierta");
+  if (raiz) { raiz.querySelector(".rr-hoja").hidden = true; raiz.hidden = true; }
+  guardarSesion();
+  if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (_) { /* nada */ } }
+  navegacionContinua(false);
+  pintar();
+}
+
+function expandir(si) {
+  if (!raiz) return;
+  st.expandida = si;
+  const hoja = raiz.querySelector(".rr-hoja");
+  hoja.hidden = !si;
+  raiz.querySelectorAll("[aria-controls='rr-hoja']").forEach((b) => b.setAttribute("aria-expanded", String(si)));
+  document.documentElement.classList.toggle("radio-expandida", si);
+  if (si) hoja.querySelector("[data-rr-accion='alternar']")?.focus();
+  else raiz.querySelector(".rr-mini__info")?.focus();
+}
+
+/* En /radio/ el reproductor ya está en la página: la barra flotante no hace falta. */
+function ajustarVisibilidadFlotante() {
+  if (!raiz) return;
+  const enPagina = Boolean(document.querySelector("[data-radio-pagina]"));
+  raiz.hidden = !st.abierta || enPagina;
+  if (enPagina && st.expandida) expandir(false);
+}
+
+function enlazarVolumen(donde) {
+  donde.querySelectorAll('[data-rr="volumen"]').forEach((r) => {
+    if (r.dataset.enlazado) return;
+    r.dataset.enlazado = "1";
+    r.addEventListener("input", () => {
+      crearAudio();
+      audio.volume = Number(r.value) / 100;
+      try { localStorage.setItem(VOLUMEN, String(audio.volume)); } catch (_) { /* nada */ }
+      $$('[data-rr="volumen"]').forEach((o) => { if (o !== r) o.value = r.value; });
+    });
+  });
+}
+
+async function compartir() {
+  const d = st.datos || {};
+  const url = location.origin + "/radio/";
+  const titulo = "Escuchá en vivo: " + tituloCorto(d) + " · RedDeportiva Radio";
+  try {
+    if (navigator.share) { await navigator.share({ title: titulo, text: titulo, url }); return; }
+    await navigator.clipboard.writeText(url);
+    aviso("Enlace copiado");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    aviso("No se pudo compartir. Enlace: " + url);
+  }
+}
+
+function aviso(texto) {
+  const a = document.createElement("p");
+  a.className = "rr-aviso"; a.setAttribute("role", "status"); a.textContent = texto;
+  document.body.appendChild(a);
+  setTimeout(() => a.remove(), 2600);
+}
+
+/* ---------------- eventos globales ---------------- */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rr-accion], [data-radio-escuchar]");
+  if (!b) return;
+  if (b.hasAttribute("data-radio-escuchar")) {
+    // Botón «Escuchar» de la portada o de /radio/: arranca dentro del toque
+    e.preventDefault();
+    const url = b.dataset.audioUrl;
+    if (url && (!st.datos || !st.datos.audio_url)) st.datos = Object.assign({}, st.datos, { audio_url: url, al_aire: true, habilitada: true });
+    abrir();
+    if (!["sonando", "conectando", "reconectando"].includes(st.fase)) { st.intento = 0; st.sinEmision = 0; conectar(); }
+    if (!st.datos.campeonato) pedirEstado().then((d) => { st.datos = Object.assign({}, d, d.audio_url ? {} : { audio_url: st.datos.audio_url }); pintar(); }).catch(() => {});
+    return;
+  }
+  const a = b.dataset.rrAccion;
+  if (a === "alternar") alternar();
+  else if (a === "expandir") expandir(!st.expandida);
+  else if (a === "contraer") expandir(false);
+  else if (a === "cerrar") cerrar();
+  else if (a === "compartir") compartir();
+});
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.expandida) expandir(false); });
+window.addEventListener("online", () => { if (st.fase === "sin-red") { st.intento = 0; reconectar("red"); } });
+window.addEventListener("offline", () => { if (["sonando", "conectando", "reconectando"].includes(st.fase)) { st.generacion++; cortarDescarga(); cambiarFase("sin-red"); } });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && st.abierta && st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {}); }
+});
+
+/* ---------------- navegación continua ---------------- */
+let navActiva = false;
+let navNumero = 0;
+const EXCLUIR = /^\/(admin|api|img|assets|functions|pruebas|datos-prueba)(\/|$)|\.(jpe?g|png|webp|gif|svg|pdf|zip|xml|txt|json|mp3|mp4|ico)$/i;
+
+function navegacionContinua(si) {
+  if (si === navActiva) return;
+  navActiva = si;
+  if (si) {
+    document.addEventListener("click", alClicEnlace);
+    document.addEventListener("submit", alEnviar);
+    window.addEventListener("popstate", alVolver);
+  } else {
+    document.removeEventListener("click", alClicEnlace);
+    document.removeEventListener("submit", alEnviar);
+  }
+}
+
+function urlNavegable(href) {
+  let u;
+  try { u = new URL(href, location.href); } catch (_) { return null; }
+  if (u.origin !== location.origin || EXCLUIR.test(u.pathname)) return null;
+  return u;
+}
+
+function alClicEnlace(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest("a[href]");
+  if (!a || a.target && a.target !== "_self" || a.hasAttribute("download") || a.dataset.recargar !== undefined) return;
+  const u = urlNavegable(a.href);
+  if (!u) return;
+  // Solo cambia el ancla en la misma página: lo hace el navegador
+  if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
+  e.preventDefault();
+  navegar(u.href, true);
+}
+
+function alEnviar(e) {
+  const f = e.target;
+  if (e.defaultPrevented || !(f instanceof HTMLFormElement) || (f.method || "get").toLowerCase() !== "get") return;
+  const u = urlNavegable(f.action || location.href);
+  if (!u) return;
+  e.preventDefault();
+  u.search = new URLSearchParams(new FormData(f)).toString();
+  navegar(u.href, true);
+}
+
+function alVolver(e) {
+  if (!navActiva) { if (e.state && e.state.rdtvRadio) location.reload(); return; }
+  navegar(location.href, false);
+}
+
+async function navegar(url, nueva) {
+  const numero = ++navNumero;
+  document.documentElement.classList.add("radio-navegando");
+  try {
+    const r = await fetch(url, { headers: { Accept: "text/html" }, credentials: "same-origin" });
+    const tipo = r.headers.get("Content-Type") || "";
+    if (!tipo.includes("text/html")) throw new Error("no es html");
+    const html = await r.text();
+    if (numero !== navNumero) return;        // se tocó otro enlace mientras cargaba
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    await cambiarDocumento(doc, numero);
+    if (numero !== navNumero) return;
+    if (nueva) history.pushState({ rdtvRadio: true }, "", r.url || url);
+    else if (!history.state || !history.state.rdtvRadio) history.replaceState({ rdtvRadio: true }, "", location.href);
+    const destino = new URL(r.url || url);
+    const ancla = destino.hash && document.getElementById(decodeURIComponent(destino.hash.slice(1)));
+    if (ancla) ancla.scrollIntoView(); else window.scrollTo(0, 0);
+    const principal = document.getElementById("contenido");
+    if (principal) { principal.setAttribute("tabindex", "-1"); principal.focus({ preventScroll: true }); }
+  } catch (_) {
+    location.href = url;                     // plan B: navegación normal (el audio se corta)
+  } finally {
+    if (numero === navNumero) document.documentElement.classList.remove("radio-navegando");
+  }
+}
+
+async function cambiarDocumento(doc, numero) {
+  /* 1. Hojas de estilo: se agregan las nuevas (esperando a que carguen) y se quitan las que sobran */
+  const nuevas = [...doc.head.querySelectorAll('link[rel="stylesheet"]')].map((l) => new URL(l.getAttribute("href"), location.href).href);
+  const actuales = [...document.head.querySelectorAll('link[rel="stylesheet"]')];
+  const cargas = [];
+  for (const href of nuevas) {
+    if (actuales.some((l) => l.href === href)) continue;
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = href;
+    cargas.push(new Promise((ok) => { l.onload = l.onerror = ok; setTimeout(ok, 3000); }));
+    document.head.appendChild(l);
+  }
+  await Promise.all(cargas);
+  if (numero !== navNumero) return;
+  // Se quitan las hojas que la página nueva no usa, salvo las del reproductor (siguen en pantalla)
+  actuales.forEach((l) => { if (!nuevas.includes(l.href) && !l.hasAttribute("data-persistente") && !l.href.includes("/css/radio.css")) l.remove(); });
+
+  /* 2. Título y descripción */
+  document.title = doc.title;
+  const desc = doc.querySelector('meta[name="description"]');
+  const descActual = document.querySelector('meta[name="description"]');
+  if (desc && descActual) descActual.setAttribute("content", desc.getAttribute("content") || "");
+  const canon = doc.querySelector('link[rel="canonical"]'), canonActual = document.querySelector('link[rel="canonical"]');
+  if (canon && canonActual) canonActual.href = canon.href;
+
+  /* 3. Cuerpo: todo menos el reproductor */
+  document.body.className = doc.body.className;
+  [...document.body.childNodes].forEach((n) => { if (!(n.nodeType === 1 && n.hasAttribute("data-persistente"))) n.remove(); });
+  const scripts = [];
+  const ancla = raiz && raiz.parentNode === document.body ? raiz : null;
+  [...doc.body.childNodes].forEach((n) => {
+    if (n.nodeType === 1 && n.id === "rdtv-radio") return;
+    const nodo = document.adoptNode(n);
+    if (nodo.nodeType === 1) {
+      (nodo.tagName === "SCRIPT" ? [nodo] : [...nodo.querySelectorAll("script")]).forEach((s) => scripts.push(s));
+    }
+    document.body.insertBefore(nodo, ancla);
+  });
+
+  /* 4. Scripts de la página, en orden (los adoptados no se ejecutan solos) */
+  for (const viejo of scripts) {
+    const tipo = (viejo.getAttribute("type") || "").toLowerCase();
+    if (tipo && !["text/javascript", "module", "application/javascript"].includes(tipo)) continue;  // JSON, ld+json…
+    const src = viejo.getAttribute("src");
+    if (src && /\/js\/radio\.js/.test(src)) { viejo.remove(); continue; }
+    const s = document.createElement("script");
+    for (const at of viejo.attributes) s.setAttribute(at.name, at.value);
+    if (src && tipo === "module") s.src = src + (src.includes("?") ? "&" : "?") + "nav=" + navNumero;   // un módulo se ejecuta una vez por dirección
+    if (!src) s.textContent = viejo.textContent;
+    const listo = src ? new Promise((ok) => { s.onload = s.onerror = ok; setTimeout(ok, 5000); }) : null;
+    viejo.replaceWith(s);
+    if (listo && tipo !== "module") await listo;
+  }
+  ajustarVisibilidadFlotante();
+  iniciarPagina();
+}
+
+/* ---------------- arranque ---------------- */
+function iniciarPagina() {
+  // Página /radio/: reproductor completo dentro del contenido
+  const pagina = document.querySelector("[data-radio-pagina]");
+  if (pagina && !pagina.querySelector("[data-rr-full]")) {
+    cargarCss();
+    pagina.innerHTML = plantillaCompleta();
+    enlazarVolumen(pagina);
+    try { st.datos = JSON.parse(pagina.dataset.estado || "null") || st.datos; } catch (_) { /* nada */ }
+    pintar();
+    pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {});
+    relojVisible();
+  }
+}
+
+function arrancar() {
+  iniciarPagina();
+  // Venía escuchando y la página se recargó (o se abrió otra sin navegación continua):
+  // se muestra el reproductor en pausa; el navegador no permite que suene solo.
+  let previa = null;
+  try { previa = JSON.parse(sessionStorage.getItem(SESION) || "null"); } catch (_) { previa = null; }
+  if (previa && Date.now() - previa.t < 6 * 3600 * 1000) {
+    pedirEstado().then((d) => {
+      st.datos = d;
+      if (!d.al_aire) { try { sessionStorage.removeItem(SESION); } catch (_) { /* nada */ } return; }
+      st.fase = "bloqueada";
+      abrir();
+      iniciarSondeo();
+    }).catch(() => {});
+  }
+}
+
+window.RDTVRadio = { estado: () => ({ fase: st.fase, abierta: st.abierta, datos: st.datos }), cerrar, pausar, alternar };
+arrancar();

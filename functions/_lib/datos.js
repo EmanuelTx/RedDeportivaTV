@@ -46,7 +46,7 @@ export function configSupabase(env) {
   return { url, clave };
 }
 
-function cabeceras(clave) {
+export function cabeceras(clave) {
   // El esquema "public" se pide explícitamente: en este proyecto el
   // esquema por defecto de la Data API es graphql_public.
   const h = { apikey: clave, Accept: "application/json", "Accept-Profile": "public", "Content-Profile": "public" };
@@ -74,7 +74,7 @@ async function consultar(cfg, ruta) {
   return r.json();
 }
 
-async function rpc(cfg, nombre, args) {
+export async function rpc(cfg, nombre, args) {
   const r = await fetch(cfg.url + "/rest/v1/rpc/" + nombre, {
     method: "POST",
     headers: Object.assign({ "Content-Type": "application/json" }, cabeceras(cfg.clave)),
