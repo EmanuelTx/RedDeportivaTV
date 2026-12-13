@@ -2,6 +2,7 @@
 
 Versión definitiva de la API (rama `radio-en-vivo`, diciembre 2026). Está escrita para que otra
 sesión de Claude implemente la integración en Broadcast Studio **sin suponer nada**.
+El plan de trabajo, los límites y los criterios de aceptación están en `RADIO_TRASPASO_BROADCAST_STUDIO.md`.
 
 **Estado al escribir esto:**
 

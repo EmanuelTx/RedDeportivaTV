@@ -93,6 +93,11 @@ function archivoEstatico(ruta) {
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${puerto}`);
+    // Página de diagnóstico SOLO de pruebas (no forma parte del sitio): qué permite el navegador del celular.
+    if (url.pathname === "/_pruebas/diagnostico-radio") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(fs.readFileSync(path.join(AQUI, "radio", "diagnostico-iphone.html")));
+    }
     for (const r of rutas) {
       const m = url.pathname.match(r.re); if (!m) continue;
       const mod = await import(pathToFileURL(r.archivo).href + "?t=" + fs.statSync(r.archivo).mtimeMs);

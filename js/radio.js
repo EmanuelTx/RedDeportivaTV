@@ -30,7 +30,7 @@ const SONDEO_LENTO = 60000;
 const GRACIA_CORTE = 60000;              // radio prendida pero sin audio: se insiste hasta 60 s (corte del codificador o del servidor)
 const ESPERA_CORTE = 4;                   // … probando cada 4 s como máximo, para volver apenas regrese
 const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
-const CSS = "/css/radio.css?v=2026-12-12";
+const CSS = "/css/radio.css?v=2026-12-13";
 
 const st = {
   datos: null,          // último estado de /api/en-vivo → radio
@@ -150,6 +150,7 @@ export function plantillaCompleta() {
         ${IC.volumen}<span class="solo-lectores">Volumen</span>
         <input type="range" min="0" max="100" step="1" data-rr="volumen">
       </label>
+      <p class="rr-volumen-aviso" data-rr="volumen-aviso" hidden>${IC.volumen}<span>Volumen con los botones del teléfono</span></p>
     </div>
     <p class="rr-ahorro" data-rr="ahorro">${IC.hoja}<span></span></p>
     <div class="rr-acciones">
@@ -301,17 +302,27 @@ function pintar() {
       }).join("")}</ul>` : "";
   });
   poner("volumen-caja", (el) => { el.hidden = !volumenControlable(); });
+  poner("volumen-aviso", (el) => { el.hidden = !esIOS(); });
   poner("volumen", (el) => { if (audio && document.activeElement !== el) el.value = Math.round(audio.volume * 100); });
   actualizarSesionMedia();
 }
 
 /* ---------------- audio ---------------- */
+/* iPhone/iPad: el volumen de la página NO se puede cambiar (Safari ignora audio.volume aunque al leerlo
+   devuelva el valor puesto), así que la comprobación por lectura no sirve ahí: se detecta el sistema.
+   iPadOS se presenta como Mac, pero con pantalla táctil. */
+function esIOS() {
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
 let volumenOk = null;
 function volumenControlable() {
-  // iPhone/iPad: el volumen solo se cambia con los botones del teléfono
   if (volumenOk === null) {
-    const a = document.createElement("audio");
-    try { a.volume = 0.5; volumenOk = a.volume === 0.5; } catch (_) { volumenOk = false; }
+    if (esIOS()) volumenOk = false;
+    else {
+      const a = document.createElement("audio");
+      try { a.volume = 0.5; volumenOk = a.volume === 0.5; } catch (_) { volumenOk = false; }
+    }
   }
   return volumenOk;
 }
@@ -326,7 +337,7 @@ function crearAudio() {
     const v = Number(localStorage.getItem(VOLUMEN));
     if (v >= 0 && v <= 1 && localStorage.getItem(VOLUMEN) !== null) audio.volume = v;
   } catch (_) { /* nada */ }
-  audio.addEventListener("playing", () => { st.intento = 0; st.sinEmisionDesde = 0; cambiarFase("sonando"); vigilar(false); });
+  audio.addEventListener("playing", () => { st.intento = 0; st.sinEmisionDesde = 0; cambiarFase("sonando"); vigilar(false); actualizarSesionMedia(true); });
   audio.addEventListener("waiting", () => { if (st.fase === "sonando") cambiarFase("conectando"); vigilar(true); });
   audio.addEventListener("stalled", () => vigilar(true));
   audio.addEventListener("error", () => { if (audio.getAttribute("src")) reconectar("error"); });
@@ -470,26 +481,47 @@ function relojVisible() {
   }, 1000);
 }
 
-/* ---------------- Media Session (pantalla de bloqueo) ---------------- */
-function actualizarSesionMedia() {
+/* ---------------- Media Session (pantalla de bloqueo) ----------------
+   Logo oficial (PNG cuadrado en 3 tamaños: iOS y Android eligen el que les sirve), nombre de la radio y
+   partido/campeonato cuando hay. Los datos se vuelven a poner cada vez que el audio empieza a sonar
+   ('playing'): Safari puede descartarlos al cargar el audio y antes no se reponían.
+   Solo play/pausa: en directo no hay adelantar ni retroceder. */
+const ARTE_RADIO = [
+  { src: "/assets/img/iconos/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+  { src: "/assets/img/iconos/icono-192.png", sizes: "192x192", type: "image/png" },
+  { src: "/assets/img/iconos/icono-512.png", sizes: "512x512", type: "image/png" }
+];
+let firmaSesion = "";
+
+function textoSesion(d) {
+  const partido = d.local && d.visitante ? tituloCorto(d) : (d.titulo || "");
+  const extra = [d.categoria, d.jornada].filter(Boolean).join(" · ");
+  return {
+    title: partido || "RedDeportiva Radio · En vivo",
+    artist: d.campeonato && d.campeonato !== partido ? "RedDeportiva Radio · " + d.campeonato : "RedDeportiva Radio",
+    album: extra || "En vivo"
+  };
+}
+
+function actualizarSesionMedia(forzar = false) {
   if (!("mediaSession" in navigator)) return;
-  const d = st.datos || {};
   try {
-    const arte = d.escudo_local ? [{ src: new URL(d.escudo_local, location.href).href, sizes: "96x96", type: "image/png" }] : [];
-    arte.push({ src: new URL("/assets/img/iconos/apple-touch-icon.png", location.href).href, sizes: "180x180", type: "image/png" });
-    const firma = tituloCorto(d) + "|" + (d.campeonato || "");
-    if (navigator.mediaSession.metadata && navigator.mediaSession._rdtv === firma) {
-      navigator.mediaSession.playbackState = st.fase === "sonando" ? "playing" : "paused";
-      return;
+    const sonando = st.fase === "sonando";
+    const texto = textoSesion(st.datos || {});
+    const firma = texto.title + "|" + texto.artist + "|" + texto.album;
+    if (forzar || firma !== firmaSesion || !navigator.mediaSession.metadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        ...texto,
+        artwork: ARTE_RADIO.map((a) => ({ ...a, src: new URL(a.src, location.href).href }))
+      });
+      firmaSesion = firma;
     }
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: tituloCorto(d),
-      artist: "RedDeportiva Radio" + (d.campeonato ? " · " + d.campeonato : ""),
-      album: "En vivo",
-      artwork: arte
-    });
-    navigator.mediaSession._rdtv = firma;
-    navigator.mediaSession.playbackState = st.fase === "sonando" ? "playing" : "paused";
+    navigator.mediaSession.playbackState = sonando ? "playing" : "paused";
+    if (forzar) {
+      prepararSesionMedia();
+      // Transmisión en directo: sin duración ni posición (sin barra para adelantar).
+      try { navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 }); } catch (_) { /* no soportado */ }
+    }
   } catch (_) { /* navegadores sin soporte completo */ }
 }
 
@@ -540,6 +572,7 @@ function cerrar() {
   document.documentElement.classList.remove("radio-abierta");
   if (raiz) { raiz.querySelector(".rr-hoja").hidden = true; raiz.hidden = true; }
   guardarSesion();
+  firmaSesion = "";
   if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (_) { /* nada */ } }
   navegacionContinua(false);
   pintar();

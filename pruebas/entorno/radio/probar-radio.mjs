@@ -7,7 +7,7 @@
 // (sale del servidor simulado). Estas pruebas NO demuestran que funcione con vMix.
 import fs from "node:fs";
 import path from "node:path";
-import { abrir, BASE } from "../navegador.mjs";
+import { abrir, BASE, protegerContexto } from "../navegador.mjs";
 
 const RADIO = "http://127.0.0.1:8150";
 const MOTOR = process.env.MOTOR || "edge";
@@ -45,6 +45,15 @@ async function caso(movil) {
   let pedidosAudio = 0;
   await contexto.route("**/api/en-vivo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...estadoApi, ahora: new Date().toISOString() }) }));
   contexto.on("request", (q) => { if (q.url().startsWith(RADIO + "/vivo")) pedidosAudio++; });
+  // Registra qué botones pide la página para la pantalla de bloqueo (los navegadores no permiten leerlos).
+  await contexto.addInitScript(() => {
+    window.__acciones = {}; window.__posicion = null;
+    const ms = navigator.mediaSession;
+    if (!ms) return;
+    const orig = ms.setActionHandler.bind(ms);
+    ms.setActionHandler = (n, fn) => { window.__acciones[n] = !!fn; return orig(n, fn); };
+    if (ms.setPositionState) { const op = ms.setPositionState.bind(ms); ms.setPositionState = (e) => { window.__posicion = e ? e.duration : null; try { return op(e); } catch (x) { window.__posicion = "error"; } }; }
+  });
   const p = await contexto.newPage();
   const errores = [];
   p.on("pageerror", (e) => errores.push(e.message));
@@ -100,6 +109,12 @@ async function caso(movil) {
   ok(await p.locator(".rr-mini").isVisible(), `${etiqueta}: aparece el minirreproductor`);
   const meta = await p.evaluate(() => navigator.mediaSession && navigator.mediaSession.metadata ? navigator.mediaSession.metadata.title : null);
   media(meta && meta.includes("Libre Sport") && meta.includes("2–1"), `${etiqueta}: pantalla de bloqueo con partido y marcador`, String(meta));
+  const sesion = await p.evaluate(() => { const m = navigator.mediaSession && navigator.mediaSession.metadata; return m ? { artist: m.artist, album: m.album, arte: m.artwork.map((a) => a.src + " " + a.sizes + " " + a.type), acciones: window.__acciones, posicion: String(window.__posicion) } : null; });
+  media(sesion && /^RedDeportiva Radio/.test(sesion.artist), `${etiqueta}: pantalla de bloqueo con el nombre de la radio`, sesion && sesion.artist);
+  media(sesion && sesion.arte.length === 3 && sesion.arte.every((a) => /^https?:\/\/[^ ]+\/assets\/img\/iconos\/[^ ]+\.png \d+x\d+ image\/png$/.test(a)) && sesion.arte.some((a) => a.includes("512x512")), `${etiqueta}: logo oficial en PNG (180/192/512, dirección completa)`);
+  media(sesion && sesion.acciones.play === true && sesion.acciones.pause === true, `${etiqueta}: pantalla de bloqueo con reproducir y pausa`);
+  media(sesion && ["seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].every((n) => sesion.acciones[n] === false), `${etiqueta}: sin adelantar/retroceder (en directo)`, sesion && JSON.stringify(sesion.acciones));
+  media(sesion && sesion.posicion === "Infinity", `${etiqueta}: se informa transmisión en directo (sin duración)`, sesion && sesion.posicion);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-mini.png`) });
 
   /* 3. Pausa: corta la descarga; reanudar vuelve al directo */
@@ -148,6 +163,17 @@ async function caso(movil) {
   ok(/96 kbps/.test(hoja) && /MB por hora/.test(hoja), `${etiqueta}: indicador de ahorro de datos`);
   ok(/Presentado por/i.test(hoja) && /Comercial Ejemplo/.test(hoja), `${etiqueta}: patrocinador exclusivo`);
   ok(await p.locator(".rr-hoja [data-rr='video']").isHidden(), `${etiqueta}: sin video en vivo no ofrece «Ver con video»`);
+  // Volumen: en iPhone/iPad no se puede cambiar desde la página (se oculta y se indica usar los botones).
+  const esIOS = await p.evaluate(() => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  const deslizador = p.locator(".rr-hoja [data-rr='volumen-caja']"), aviso = p.locator(".rr-hoja [data-rr='volumen-aviso']");
+  if (esIOS) {
+    ok(await deslizador.isHidden() && await aviso.isVisible() && /botones del teléfono/.test(await aviso.innerText()), `${etiqueta}: iPhone/iPad → sin deslizador y con aviso de botones de volumen`);
+  } else {
+    ok(await deslizador.isVisible() && await aviso.isHidden(), `${etiqueta}: deslizador de volumen visible, sin aviso de iPhone`);
+    await p.locator(".rr-hoja [data-rr='volumen']").fill("40");
+    media(Math.abs(await p.evaluate(() => document.querySelector("audio").volume) - 0.4) < 0.01, `${etiqueta}: el deslizador cambia el volumen real del audio`);
+    await p.locator(".rr-hoja [data-rr='volumen']").fill("100");
+  }
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-hoja.png`) });
   await p.keyboard.press("Escape");
   ok(await p.locator(".rr-hoja").isHidden(), `${etiqueta}: Escape minimiza`);
@@ -219,8 +245,33 @@ async function caso(movil) {
   await cerrar();
 }
 
+/* iPhone (Safari de iOS se presenta así): el volumen no se puede cambiar desde la página → sin deslizador y con
+   aviso de usar los botones del teléfono. Solo comprueba la interfaz; el audio real en iPhone lo prueba una persona. */
+async function casoIPhone() {
+  const { navegador, cerrar } = await abrir({ movil: true });
+  const c = await navegador.newContext({
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, ...(MOTOR !== "webkit" ? { isMobile: true } : {})
+  });
+  await protegerContexto(c);
+  await c.route("**/api/en-vivo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ en_vivo: [], radio: AL_AIRE, ahora: new Date().toISOString() }) }));
+  const p = await c.newPage();
+  const errores = []; p.on("pageerror", (e) => errores.push(e.message));
+  await p.goto(BASE + "/radio/", { waitUntil: "networkidle" });
+  await p.waitForSelector("[data-radio-pagina] [data-rr='volumen-aviso']", { state: "attached", timeout: 10000 });
+  const pag = p.locator("[data-radio-pagina]");
+  ok(await pag.locator("[data-rr='volumen-caja']").isHidden(), "iPhone: /radio/ sin deslizador de volumen");
+  ok(await pag.locator("[data-rr='volumen-aviso']").isVisible() && /botones del teléfono/.test(await pag.locator("[data-rr='volumen-aviso']").innerText()), "iPhone: aviso discreto de usar los botones de volumen");
+  const desborde = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(desborde <= 0, "iPhone: sin desborde horizontal con el aviso", desborde + "px");
+  await pag.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-iphone-aviso-volumen.png`) });
+  ok(errores.length === 0, "iPhone: sin errores de JavaScript", errores.slice(0, 3).join(" | "));
+  await cerrar();
+}
+
 for (const movil of [false, true]) {
   try { await caso(movil); } catch (e) { fallas++; console.log(`FALLA [${MOTOR}] ${movil ? "celular" : "computadora"}: ${e.message.split("\n")[0]}`); }
 }
+try { await casoIPhone(); } catch (e) { fallas++; console.log(`FALLA [${MOTOR}] iPhone: ${e.message.split("\n")[0]}`); }
 console.log(fallas ? `${fallas} fallas` : "todo bien");
 process.exitCode = fallas ? 1 : 0;

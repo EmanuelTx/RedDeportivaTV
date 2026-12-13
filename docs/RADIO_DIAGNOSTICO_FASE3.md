@@ -173,3 +173,35 @@ Las funciones internas de la radio sí se cerraron para visitantes (migración d
 Actualizar los scripts 01–03: sesión de administrador con `amr` de contraseña, listas de funciones al día, límite
 de administradores leído de la configuración, y separar en dos transacciones la prueba de «agregadas
 recientemente». Son cambios solo en pruebas; no tocan el sitio.
+
+## 4. iPhone real (12/12/2026, HTTP en la red de la casa, FFmpeg + Icecast reales)
+
+Prueba hecha por el responsable en su iPhone. **Funcionan:** reproducción, navegación entre secciones, pantalla
+bloqueada, segundo plano, minirreproductor, pausa, reanudación y reconexión sola.
+
+**Dos detalles encontrados y corregidos** (`js/radio.js`, `css/radio.css`):
+
+1. **Volumen:** Safari de iOS ignora `audio.volume` pero al leerlo devuelve el valor puesto, así que la comprobación
+   anterior creía que funcionaba. Ahora iPhone/iPad (también iPadOS, que se presenta como Mac táctil) se detecta por
+   el sistema: sin deslizador y con el aviso discreto «Volumen con los botones del teléfono». En computadoras y
+   Android el deslizador sigue y cambia el volumen real.
+2. **Pantalla de bloqueo (Media Session):** los datos se ponían una sola vez y no se reponían si Safari los
+   descartaba al cargar el audio; los escudos se declaraban PNG siendo WebP. Ahora: logo oficial PNG 180/192/512 con
+   dirección completa, título con partido y marcador, «RedDeportiva Radio · campeonato», categoría y fecha; se
+   reponen en cada `playing`; solo reproducir/pausa; ±10 s, anterior y siguiente anulados; estado «en directo»
+   (`setPositionState` sin duración).
+
+**¿Fue por HTTP?** No se puede afirmar todavía. Que faltara **todo** y aparecieran los ±10 s por defecto indica que la
+Media Session no se aplicó: o Safari no la ofrece en HTTP, o era el problema de los datos no repuestos (corregido).
+La página de pruebas `http://192.168.100.131:8140/_pruebas/diagnostico-radio` lo responde en el propio iPhone. Lo
+que hay que repetir en HTTPS está en `RADIO_PRUEBA_IPHONE.md`.
+
+**Pruebas automáticas actualizadas** (`radio/probar-radio.mjs`): metadatos con partido, nombre de la radio y logo
+PNG 180/192/512; solo reproducir/pausa; sin adelantar/retroceder; estado en directo; el deslizador cambia el volumen
+real; caso «iPhone» (Safari de iOS): sin deslizador, con aviso, sin desborde. Resultado: **Edge 128 OK**, **WebKit
+100 OK + 28 N/A** (WebKit en Windows no reproduce audio), 0 fallas. Capturas: `edge|webkit-iphone-aviso-volumen.png`.
+
+**Regresión revisada:** `revisar-solapes.mjs` marcó una vez «tapa YouTube/Instagram…» en /agenda/ a 320 px. Se
+repitió con el código anterior (mismo resultado), así que **no lo causó este cambio**: la prueba medía antes de llegar
+al final real de la página (la agenda mueve el scroll mientras carga). Al final hay 132 px libres y no se tapa nada.
+Se corrigió la prueba para confirmar que está al final antes de medir: 2 corridas seguidas sin fallas.

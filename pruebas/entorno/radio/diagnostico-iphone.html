@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de la radio (solo pruebas)</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 20px; background: #111; color: #eee; }
+  h1 { font-size: 1.2rem; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #aaa; font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 9px 6px; border-bottom: 1px solid #333; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 700; }
+  .si { color: #5fd38d; } .no { color: #ff6b6b; }
+  code { font-size: .75rem; color: #bbb; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Diagnóstico de la radio</h1>
+<p>Página de PRUEBAS (no existe en el sitio real). Sacale una captura y mandala.</p>
+<table id="t"></table>
+<p style="margin-top:16px"><code id="ua"></code></p>
+<script>
+  const filas = [];
+  const fila = (n, v) => filas.push(`<tr><td>${n}</td><td class="${v === true ? "si" : v === false ? "no" : ""}">${v === true ? "Sí" : v === false ? "No" : v}</td></tr>`);
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  fila("Dirección", location.protocol.replace(":", "").toUpperCase());
+  fila("Contexto seguro (HTTPS)", window.isSecureContext);
+  fila("Media Session disponible", "mediaSession" in navigator);
+  fila("MediaMetadata disponible", "MediaMetadata" in window);
+  fila("setPositionState", !!(navigator.mediaSession && navigator.mediaSession.setPositionState));
+  let quitar = "—";
+  if (navigator.mediaSession) { try { navigator.mediaSession.setActionHandler("seekbackward", null); quitar = true; } catch (_) { quitar = false; } }
+  fila("Se pueden quitar ±10 s", quitar);
+  fila("Detectado como iPhone/iPad", ios);
+  const a = document.createElement("audio");
+  try { a.volume = 0.3; } catch (_) { /* nada */ }
+  fila("Volumen leído al instante", a.volume);
+  setTimeout(() => {
+    fila("Volumen leído 0,5 s después", a.volume);
+    fila("La página muestra el deslizador", !ios && a.volume === 0.3);
+    document.getElementById("t").innerHTML = filas.join("");
+  }, 500);
+  document.getElementById("ua").textContent = ua;
+</script>
+</body>
+</html>

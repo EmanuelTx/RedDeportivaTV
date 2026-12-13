@@ -51,13 +51,18 @@ for (const [w, h, movil] of TAMANOS) {
       for (let i = 0, alto = -1; i < 8 && alto !== document.documentElement.scrollHeight; i++) {
         alto = document.documentElement.scrollHeight; scrollTo(0, alto); await new Promise((r) => setTimeout(r, 700));
       }
+      // La agenda (y otras) pueden mover el scroll mientras cargan: se confirma que de verdad se está al final.
+      for (let i = 0; i < 6 && scrollY + innerHeight < document.documentElement.scrollHeight - 2; i++) {
+        scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 500));
+      }
+      res.alFinal = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
       revisar();
       scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)); await new Promise((r) => setTimeout(r, 300));
       res.medio = mini ? [...document.querySelectorAll(".inferior a, .inferior button")].filter((e) => { const b = e.getBoundingClientRect(), m = mini.getBoundingClientRect(); return b.top < m.bottom && b.bottom > m.top && b.left < m.right && b.right > m.left; }).length : 0;
       res.mini = mini ? Math.round(mini.getBoundingClientRect().height) : 0;
       return res;
     });
-    const bien = (r.mini > 0 || ruta === "/radio/") &&   // en /radio/ el reproductor es la página (sin barra flotante)
+    const bien = r.alFinal && (r.mini > 0 || ruta === "/radio/") &&   // en /radio/ el reproductor es la página (sin barra flotante)
       r.problemas.length === 0 && r.medio === 0 && r.desborde <= 0;
     if (!bien) fallas++;
     console.log(`${bien ? "OK   " : "FALLA"} ${w}px ${ruta}: ${r.problemas.length ? "tapa → " + [...new Set(r.problemas)].join(" | ") : "no tapa nada al final de la página"}; menú inferior tapado: ${r.medio}; desborde ${r.desborde}px; barra ${r.mini}px`);
