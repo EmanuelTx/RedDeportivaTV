@@ -94,3 +94,9 @@ Hecha por el responsable en su iPhone:
   servidor real (requieren autorización): vista previa de Cloudflare Pages con datos de PRUEBAS (publicar una rama de
   prueba) o un túnel temporal (expone la PC a internet mientras dura). Recomendado: hacerla con el servidor de radio
   real.
+
+## Segunda prueba (12/12/2026, HTTP): el logo sigue sin aparecer
+
+URLs, tipo `image/png` y medidas comprobados: correctos. Queda **pendiente de verificación mediante HTTPS** (ver
+`RADIO_DIAGNOSTICO_FASE3.md` §5: diagnóstico, herramientas y prueba aislada con túnel temporal, que requiere
+autorización).

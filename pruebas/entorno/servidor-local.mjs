@@ -98,6 +98,24 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return res.end(fs.readFileSync(path.join(AQUI, "radio", "diagnostico-iphone.html")));
     }
+    // Audio de prueba por la MISMA dirección del sitio (así la prueba también funciona si el sitio va por HTTPS).
+    if (url.pathname === "/_pruebas/audio") {
+      const origen = process.env.RDTV_AUDIO_PRUEBA || "http://127.0.0.1:8010/vivo";
+      const q = http.get(origen, (r2) => { res.writeHead(r2.statusCode, { "content-type": r2.headers["content-type"] || "audio/mpeg", "cache-control": "no-store" }); r2.pipe(res); });
+      q.on("error", () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+      req.on("close", () => q.destroy());
+      return;
+    }
+    // Resultados de la página de diagnóstico del celular (se guardan fuera del repositorio).
+    if (url.pathname === "/_pruebas/informe" && req.method === "POST") {
+      let cuerpo = ""; for await (const t of req) { cuerpo += t; if (cuerpo.length > 50000) break; }
+      try {
+        const dir = path.join(process.env.LOCALAPPDATA || os.tmpdir(), "RedDeportivaTV-dev", "radio-pruebas");
+        fs.mkdirSync(dir, { recursive: true });
+        fs.appendFileSync(path.join(dir, "informes-celular.jsonl"), JSON.stringify({ fecha: new Date().toISOString(), ...JSON.parse(cuerpo) }) + "\n");
+      } catch (_) { /* informe inválido: se ignora */ }
+      res.writeHead(204); return res.end();
+    }
     for (const r of rutas) {
       const m = url.pathname.match(r.re); if (!m) continue;
       const mod = await import(pathToFileURL(r.archivo).href + "?t=" + fs.statSync(r.archivo).mtimeMs);

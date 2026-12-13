@@ -7,42 +7,89 @@
 <style>
   body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 20px; background: #111; color: #eee; }
   h1 { font-size: 1.2rem; margin: 0 0 4px; }
-  p { margin: 0 0 16px; color: #aaa; font-size: .9rem; }
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 9px 6px; border-bottom: 1px solid #333; vertical-align: top; }
+  p { margin: 0 0 14px; color: #aaa; font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+  td { padding: 8px 6px; border-bottom: 1px solid #333; vertical-align: top; }
   td:last-child { text-align: right; font-weight: 700; }
   .si { color: #5fd38d; } .no { color: #ff6b6b; }
+  button { font: inherit; font-weight: 700; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: #e10600; color: #fff; }
+  #estado { margin-top: 12px; color: #ddd; }
   code { font-size: .75rem; color: #bbb; word-break: break-all; }
 </style>
 </head>
 <body>
 <h1>Diagnóstico de la radio</h1>
-<p>Página de PRUEBAS (no existe en el sitio real). Sacale una captura y mandala.</p>
+<p>Página SOLO de pruebas (no existe en el sitio real). Los resultados se envían solos a la computadora de pruebas.</p>
 <table id="t"></table>
-<p style="margin-top:16px"><code id="ua"></code></p>
+<button id="probar" type="button">Probar pantalla de bloqueo (60 s)</button>
+<p id="estado">Tocá el botón, esperá a que suene y bloqueá el teléfono. Mirá la pantalla de bloqueo y volvé a los 60 s.</p>
+<p><code id="ua"></code></p>
 <script>
   const filas = [];
   const fila = (n, v) => filas.push(`<tr><td>${n}</td><td class="${v === true ? "si" : v === false ? "no" : ""}">${v === true ? "Sí" : v === false ? "No" : v}</td></tr>`);
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const ms = navigator.mediaSession;
+  const informe = { tipo: "capacidades", protocolo: location.protocol, seguro: window.isSecureContext, mediaSession: !!ms, MediaMetadata: "MediaMetadata" in window,
+    setPositionState: !!(ms && ms.setPositionState), ua: navigator.userAgent, toque: navigator.maxTouchPoints };
+  const ARTE = [["/assets/img/iconos/apple-touch-icon.png", "180x180"], ["/assets/img/iconos/icono-192.png", "192x192"], ["/assets/img/iconos/icono-512.png", "512x512"]]
+    .map(([s, z]) => ({ src: new URL(s, location.href).href, sizes: z, type: "image/png" }));
+  const enviar = (o) => fetch("/_pruebas/informe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o), keepalive: true }).catch(() => {});
+
   fila("Dirección", location.protocol.replace(":", "").toUpperCase());
-  fila("Contexto seguro (HTTPS)", window.isSecureContext);
-  fila("Media Session disponible", "mediaSession" in navigator);
-  fila("MediaMetadata disponible", "MediaMetadata" in window);
-  fila("setPositionState", !!(navigator.mediaSession && navigator.mediaSession.setPositionState));
-  let quitar = "—";
-  if (navigator.mediaSession) { try { navigator.mediaSession.setActionHandler("seekbackward", null); quitar = true; } catch (_) { quitar = false; } }
-  fila("Se pueden quitar ±10 s", quitar);
-  fila("Detectado como iPhone/iPad", ios);
-  const a = document.createElement("audio");
-  try { a.volume = 0.3; } catch (_) { /* nada */ }
-  fila("Volumen leído al instante", a.volume);
-  setTimeout(() => {
-    fila("Volumen leído 0,5 s después", a.volume);
-    fila("La página muestra el deslizador", !ios && a.volume === 0.3);
+  fila("Contexto seguro (HTTPS)", informe.seguro);
+  fila("Media Session disponible", informe.mediaSession);
+  fila("MediaMetadata disponible", informe.MediaMetadata);
+  fila("setPositionState", informe.setPositionState);
+  const a0 = document.createElement("audio"); try { a0.volume = 0.3; } catch (_) { /* nada */ }
+
+  // Las imágenes del logo: ¿las descarga este Safari y con qué tipo y tamaño?
+  Promise.all(ARTE.map((a) => fetch(a.src, { cache: "no-store" }).then(async (r) => {
+    const b = await r.blob();
+    const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth + "x" + i.naturalHeight); i.onerror = () => ok("error"); i.src = URL.createObjectURL(b); });
+    return { src: a.src, estado: r.status, tipo: r.headers.get("content-type"), bytes: b.size, medidas: img, declarado: a.sizes };
+  }).catch((e) => ({ src: a.src, error: String(e) })))).then((imgs) => {
+    informe.imagenes = imgs; informe.volumen = a0.volume;
+    imgs.forEach((i) => fila("Logo " + (i.declarado || ""), i.estado === 200 && i.medidas === i.declarado ? `OK ${i.tipo}` : `${i.estado || i.error} ${i.medidas || ""}`));
     document.getElementById("t").innerHTML = filas.join("");
-  }, 500);
-  document.getElementById("ua").textContent = ua;
+    enviar(informe);
+  });
+  document.getElementById("ua").textContent = navigator.userAgent;
+
+  // Prueba aislada: el mismo audio y los mismos datos que usa el reproductor, y se registra cada 5 s
+  // si Safari los conserva mientras suena (incluida la pantalla bloqueada).
+  document.getElementById("probar").addEventListener("click", () => {
+    const estado = document.getElementById("estado");
+    const audio = new Audio("/_pruebas/audio?t=" + Date.now());
+    audio.setAttribute("playsinline", "");
+    const poner = (motivo) => {
+      if (!ms) return "sin Media Session";
+      try {
+        ms.metadata = new MediaMetadata({ title: "Prueba: Local 1–0 Visitante", artist: "RedDeportiva Radio · Diagnóstico", album: "En vivo", artwork: ARTE });
+        ms.playbackState = "playing";
+        ["play", "pause"].forEach((n) => ms.setActionHandler(n, n === "play" ? () => audio.play() : () => audio.pause()));
+        ["seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].forEach((n) => { try { ms.setActionHandler(n, null); } catch (_) { /* nada */ } });
+        try { ms.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 }); } catch (e) { return "metadatos OK, posición: " + e.name; }
+        return "OK (" + motivo + ")";
+      } catch (e) { return "error " + e.name + ": " + e.message; }
+    };
+    const muestras = [];
+    let n = 0;
+    audio.addEventListener("playing", () => muestras.push({ t: 0, evento: "playing", poner: poner("playing") }));
+    audio.play().then(() => { estado.textContent = "Suena. Bloqueá el teléfono ahora y mirá la pantalla de bloqueo."; })
+      .catch((e) => { estado.textContent = "No pudo sonar: " + e.message; });
+    muestras.push({ t: 0, evento: "inicio", poner: poner("antes de sonar") });
+    const reloj = setInterval(() => {
+      n += 5;
+      const m = ms && ms.metadata;
+      muestras.push({ t: n, oculta: document.hidden, sonando: !audio.paused, tiempo: Math.round(audio.currentTime),
+        titulo: m ? m.title : null, imagenes: m ? m.artwork.length : null, estadoSesion: ms ? ms.playbackState : null });
+      if (n >= 60) {
+        clearInterval(reloj);
+        audio.pause(); audio.removeAttribute("src"); audio.load();
+        enviar({ tipo: "prueba-pantalla-bloqueo", protocolo: location.protocol, muestras });
+        estado.textContent = "Listo: resultados enviados. Contá qué se vio en la pantalla de bloqueo (logo, título, botones).";
+      }
+    }, 5000);
+  });
 </script>
 </body>
 </html>

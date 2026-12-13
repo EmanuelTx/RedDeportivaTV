@@ -205,3 +205,44 @@ real; caso «iPhone» (Safari de iOS): sin deslizador, con aviso, sin desborde. 
 repitió con el código anterior (mismo resultado), así que **no lo causó este cambio**: la prueba medía antes de llegar
 al final real de la página (la agenda mueve el scroll mientras carga). Al final hay 132 px libres y no se tapa nada.
 Se corrigió la prueba para confirmar que está al final antes de medir: 2 corridas seguidas sin fallas.
+
+## 5. Pantalla de bloqueo del iPhone: diagnóstico final (pendiente de HTTPS)
+
+Segunda prueba del responsable (HTTP en la red de la casa): **el logo sigue sin aparecer**.
+
+| Comprobación | Resultado |
+|---|---|
+| URLs de las imágenes | Absolutas (`http://192.168.100.131:8140/assets/img/iconos/…png`), responden 200. |
+| Tipo MIME | `image/png` en las tres. |
+| Medidas reales vs declaradas | 180×180, 192×192 y 512×512: coinciden (iOS solo muestra la imagen si las medidas son válidas). |
+| ¿El navegador recibe los metadatos? | Sí en Edge (prueba automática y diagnóstico aislado): título, 3 imágenes y estado «playing». |
+| ¿Se pierden durante la reproducción? | No en Edge: se registraron cada 5 s durante 60 s y se mantuvieron. **En Safari de iPhone: falta el informe** (la página de diagnóstico lo envía sola). |
+| Diferencia con el sitio real | El servidor local responde `no-store`; el sitio real sirve los PNG con caché normal y por HTTPS. |
+
+**Conclusión provisional:** con URLs, tipo y medidas correctos, y los datos repuestos en cada reproducción, la causa
+más probable es que **Safari no aplica la Media Session (o no descarga la imagen) en una página HTTP local**, que
+no es un «contexto seguro». No se puede confirmar ni resolver en el entorno local sin HTTPS. **Queda pendiente de
+verificación mediante HTTPS.** No se hicieron más cambios en el reproductor para no arriesgar lo que funciona.
+
+### Herramientas preparadas (solo pruebas)
+
+- `http://192.168.100.131:8140/_pruebas/diagnostico-radio`: muestra qué ofrece Safari y, con «Probar pantalla de
+  bloqueo (60 s)», reproduce el mismo audio con los mismos datos y registra cada 5 s si Safari los conserva. Los
+  resultados llegan solos a `%LOCALAPPDATA%\RedDeportivaTV-dev\radio-pruebas\informes-celular.jsonl`.
+- `pruebas/entorno/radio/servidor-diagnostico.mjs` (puerto 8145, solo 127.0.0.1): servidor **aislado** que sirve
+  únicamente esa página, los 3 PNG y el audio de prueba (el sitio, el panel, la API y todo lo demás: 404,
+  comprobado). Pensado para exponerlo **temporalmente** por HTTPS.
+
+### Prueba aislada por HTTPS (evaluada; requiere autorización)
+
+| Opción | Costo | Qué implica | Evaluación |
+|---|---|---|---|
+| **Túnel rápido de Cloudflare** (`cloudflared tunnel --url http://127.0.0.1:8145`) | Gratis, sin cuenta | Descargar `cloudflared-windows-amd64.exe` 2026.12.0 (53 MB, GitHub oficial de Cloudflare). Da una dirección `https://<azar>.trycloudflare.com` mientras está abierto. Expone a internet **solo** el servidor aislado, unos minutos. | **Recomendada.** No publica el sitio, no toca DNS ni producción, se cierra con Ctrl+C. |
+| Certificado local (mkcert) | Gratis | Instalar y **confiar** un certificado raíz en el iPhone (Ajustes → General → Información → Confianza). | No recomendada: cambia la seguridad del teléfono. |
+| Vista previa de Cloudflare Pages | Gratis | Publicar una rama de prueba en `*.pages.dev`. | Descartada: es publicar, y el audio igual necesitaría HTTPS. |
+| Servidor de radio real (VPS) | Pago | Prueba definitiva con todo en HTTPS. | La verificación final, cuando se contrate. |
+
+Pasos con el túnel (si se autoriza): iniciar `servidor-diagnostico.mjs`, abrir el túnel, abrir en Safari la
+dirección `https://…trycloudflare.com/`, tocar «Probar pantalla de bloqueo», bloquear y mirar; leer el informe;
+cerrar túnel y servidor. Si con HTTPS aparece el logo, el problema queda confirmado como «solo HTTP local» y el sitio
+real (HTTPS) no lo tendrá.
