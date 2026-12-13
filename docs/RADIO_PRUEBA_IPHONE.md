@@ -100,3 +100,10 @@ Hecha por el responsable en su iPhone:
 URLs, tipo `image/png` y medidas comprobados: correctos. Queda **pendiente de verificación mediante HTTPS** (ver
 `RADIO_DIAGNOSTICO_FASE3.md` §5: diagnóstico, herramientas y prueba aislada con túnel temporal, que requiere
 autorización).
+
+## Prueba por HTTPS (13/12/2026): APROBADA
+
+Con un túnel temporal HTTPS hacia un servidor aislado, el iPhone real mostró en la pantalla de bloqueo el logo
+oficial, el partido con el marcador y «RedDeportiva Radio»; adelantar/retroceder aparecen deshabilitados. El
+faltante era solo por HTTP local. Detalle en `RADIO_DIAGNOSTICO_FASE3.md` §6. Pendiente: repetirla una vez con el
+servidor de radio real (web y audio por HTTPS) antes de anunciar la radio.

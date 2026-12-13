@@ -197,7 +197,9 @@ ffmpeg -hide_banner -loglevel warning -nostdin
 * Listar dispositivos (para que el operador elija en Configuración):
   `ffmpeg -hide_banner -list_devices true -f dshow -i dummy`. Leer las líneas `"…" (audio)` de la
   salida de error.
-* Cifrado: Icecast detrás de Caddy (HTTPS 443) o puerto 8000 sin cifrar. **A definir con el servidor
+* El **oyente** escucha siempre por HTTPS (Caddy, 443): por HTTP el iPhone no muestra logo ni partido en la
+  pantalla de bloqueo (comprobado el 13/12/2026) y un sitio HTTPS no puede cargar audio HTTP.
+* Cifrado de la emisión (FFmpeg → Icecast): detrás de Caddy (HTTPS 443) o puerto 8000 sin cifrar. **A definir con el servidor
   real.** Por el 8000 sin cifrar, la contraseña de emisión viaja legible, así que debe ser exclusiva de
   la radio. FFmpeg admite `-tls 1` en `icecast://`; está sin probar contra Caddy.
 

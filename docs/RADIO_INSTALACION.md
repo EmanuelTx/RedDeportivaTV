@@ -245,8 +245,9 @@ distinto sin https; si algo falla solo ahí, hay que repetirlo con la versión p
 * Icecast en el **servidor contratado** (Linux, con HTTPS por Caddy). En esta computadora ya se probó
   Icecast 2.5.0 real: calidad, latencia, cortes, 150 oyentes y 60 min (ver `RADIO_DIAGNOSTICO_FASE3.md`).
 * Consumo real de CPU en la PC de vMix durante una transmisión con YouTube.
-* iPhone real **en HTTPS**: pantalla de bloqueo (logo, partido, solo reproducir/pausa). Por HTTP en la red de
-  la casa ya se probó: reproducción, navegación, pantalla bloqueada, segundo plano, pausa y reconexión
-  (lista y resultados en `RADIO_PRUEBA_IPHONE.md`).
+* iPhone real con el **servidor de radio real**: una pasada final. Ya aprobado en iPhone real: reproducción,
+  navegación, pantalla bloqueada, segundo plano, pausa y reconexión (HTTP), y la pantalla de bloqueo con logo,
+  partido y marcador **por HTTPS** (túnel aislado). Por HTTP Safari no muestra el logo: la web y el audio
+  tienen que ir por HTTPS (resultados en `RADIO_PRUEBA_IPHONE.md`).
 * Android real con datos móviles; Windows y macOS con Safari/Chrome/Edge reales.
 * Audiencia real (cientos de oyentes) contra el servidor contratado.

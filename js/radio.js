@@ -530,9 +530,9 @@ function prepararSesionMedia() {
   const accion = (n, fn) => { try { navigator.mediaSession.setActionHandler(n, fn); } catch (_) { /* no soportada */ } };
   accion("play", () => { if (!["sonando", "conectando"].includes(st.fase)) { st.intento = 0; conectar(); } });
   accion("pause", () => pausar());
-  accion("stop", () => cerrar());
-  // En directo no hay adelantar ni retroceder
-  ["seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].forEach((n) => accion(n, null));
+  // En directo no hay adelantar ni retroceder. Misma configuración aprobada en el iPhone real por HTTPS
+  // (13/12/2026, radio/diagnostico-iphone.html): solo play/pausa; «stop» tampoco se registra.
+  ["stop", "seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].forEach((n) => accion(n, null));
 }
 
 /* ---------------- abrir / cerrar / expandir ---------------- */

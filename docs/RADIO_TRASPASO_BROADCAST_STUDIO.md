@@ -4,9 +4,10 @@ Documento de arranque para la sesión que implemente la radio dentro de Broadcas
 La referencia detallada de la API es `RADIO_API_BROADCAST_STUDIO.md`; este documento dice **qué hacer, en qué
 orden, con qué límites y cómo se da por terminado**.
 
-Estado al 12/12/2026: web, panel y API listos en la rama `radio-en-vivo` del sitio (sin publicar). Probado con
-FFmpeg 9.0.2 e Icecast 2.5.0 reales en la PC de desarrollo y en un iPhone real por la red de la casa (HTTP). BS
-1.8.0 **no se tocó**.
+Estado al 13/12/2026: **etapa de la web cerrada**. Web, panel y API listos en la rama `radio-en-vivo` del sitio
+(sin publicar). Probado con FFmpeg 9.0.2 e Icecast 2.5.0 reales en la PC de desarrollo y en un iPhone real:
+reproducción, segundo plano, pausa y reconexión por la red de la casa (HTTP), y pantalla de bloqueo con logo,
+partido y marcador **por HTTPS** (aprobada; `RADIO_DIAGNOSTICO_FASE3.md` §6). BS 1.8.0 **no se tocó**.
 
 ## 0. Antes de empezar (condiciones obligatorias)
 
@@ -69,6 +70,18 @@ web), reproducir la radio dentro de BS.
 | Icecast caído 12 s | FFmpeg reconecta 5,8 s después de que vuelve; oyente de vuelta en 8,8 s |
 | 150 oyentes en un Icecast | 14,4 Mbit/s de salida, 17 % de un núcleo, 12 MB |
 
+## 4.1 Lo que BS NO debe cambiar (aprobado en iPhone real)
+
+- La pantalla de bloqueo del celular la arma la **web**, no BS. BS solo aporta los datos (partido y marcador con
+  `partido` y `marcador`); la web los muestra en la pantalla de bloqueo pasado el atraso.
+- Configuración aprobada en `js/radio.js` y comprobada por `probar-radio.mjs`: logo PNG 180/192/512 con URL
+  completa, datos repuestos en cada `playing`, solo play/pausa, en directo sin duración. No tocarla.
+- **Funciona solo por HTTPS** (por HTTP Safari no muestra el logo). La dirección de audio que se carga en el panel
+  (Radio → audio) tiene que ser `https://radio.<dominio>/vivo` (Caddy). La conexión de FFmpeg a Icecast puede ir
+  aparte (API §5.1); no cambia lo que ve el oyente.
+- Campos de `partido` cortos y limpios: el título de la pantalla de bloqueo es «Local 2–1 Visitante» y el
+  segundo renglón «RedDeportiva Radio · campeonato».
+
 ## 5. Entorno de pruebas listo para usar (PC de desarrollo)
 
 En `WEB REDDEPORTIVA/pruebas/entorno`:
@@ -90,5 +103,5 @@ Mediciones automáticas de FFmpeg (sirven para comparar el comportamiento de BS)
 
 - Contratar el VPS (recomendado OVH VPS-1; ver `RADIO_COSTOS.md`), DNS `radio.<dominio>`, Caddy con HTTPS.
 - Publicar la web con la radio (requiere aprobación; la migración M8 aún no está en producción).
-- Repetir en HTTPS la prueba de la pantalla de bloqueo del iPhone (`RADIO_PRUEBA_IPHONE.md`).
+- Pasada final del iPhone con el servidor real (pantalla de bloqueo ya aprobada por HTTPS en prueba aislada).
 - Confirmar con vMix real qué salida de audio usar (API §6).

@@ -206,7 +206,7 @@ repitió con el código anterior (mismo resultado), así que **no lo causó este
 al final real de la página (la agenda mueve el scroll mientras carga). Al final hay 132 px libres y no se tapa nada.
 Se corrigió la prueba para confirmar que está al final antes de medir: 2 corridas seguidas sin fallas.
 
-## 5. Pantalla de bloqueo del iPhone: diagnóstico final (pendiente de HTTPS)
+## 5. Pantalla de bloqueo del iPhone: diagnóstico por HTTP (resuelto en §6)
 
 Segunda prueba del responsable (HTTP en la red de la casa): **el logo sigue sin aparecer**.
 
@@ -246,3 +246,33 @@ Pasos con el túnel (si se autoriza): iniciar `servidor-diagnostico.mjs`, abrir 
 dirección `https://…trycloudflare.com/`, tocar «Probar pantalla de bloqueo», bloquear y mirar; leer el informe;
 cerrar túnel y servidor. Si con HTTPS aparece el logo, el problema queda confirmado como «solo HTTP local» y el sitio
 real (HTTPS) no lo tendrá.
+
+## 6. Pantalla de bloqueo por HTTPS: APROBADA (13/12/2026, iPhone real)
+
+Prueba aislada por HTTPS autorizada por el responsable: túnel temporal de Cloudflare (`cloudflared` 2026.12.0,
+huella SHA-256 comprobada contra la publicada por Cloudflare) hacia `servidor-diagnostico.mjs`, que solo exponía
+la página de diagnóstico, los 3 PNG del logo y el audio de prueba de Icecast real (sitio, panel y API: 404,
+comprobado por la dirección pública). Sin cuenta de Cloudflare, sin DNS, sin producción, sin base de datos.
+
+**Resultado en el iPhone real (iOS 18.7, Safari), confirmado por el responsable con captura:** aparecen el **logo
+oficial de RedDeportivaTV**, el **título del partido con el marcador** y **«RedDeportiva Radio»**. Los botones de
+adelantar y retroceder aparecen **deshabilitados** (iOS los dibuja igual, pero no se pueden usar).
+
+Informes recibidos del iPhone por HTTPS: contexto seguro **sí**, Media Session **sí**, MediaMetadata **sí**,
+setPositionState **sí**, los 3 PNG con 200, `image/png` y medidas correctas. El registro de 60 s con la pantalla
+bloqueada no llegó (Safari suspende los temporizadores de la página con el teléfono bloqueado; no afecta al audio).
+
+**Conclusión:** el logo faltaba **solo por usar HTTP local**. Con HTTPS, como será el sitio real, funciona. Por HTTP
+Safari no completa la pantalla de bloqueo aunque los datos sean correctos.
+
+**Reproductor completo alineado con lo aprobado** (`js/radio.js`): mismos 3 PNG (180/192/512, `image/png`, URL
+completa), datos repuestos en cada `playing`, estado «en directo» (`setPositionState` sin duración) y **solo
+play/pausa**: además de adelantar, retroceder, anterior y siguiente, ahora tampoco se registra `stop` (el diagnóstico
+aprobado no lo tenía; iOS no muestra ese botón y el reproductor se sigue cerrando con su propio botón).
+`probar-radio.mjs` comprueba exactamente esa configuración: Edge **128 OK, 0 fallas**.
+
+Cierre: túnel, servidor aislado, Icecast y FFmpeg detenidos (la dirección del túnel ya responde 530); configuración
+de PRUEBAS restaurada (`habilitada=false`, audio y estado en `127.0.0.1:8150`, atraso 10).
+
+**Requisito para producción:** la web **y el audio** tienen que servirse por HTTPS (el audio por Caddy en el servidor
+de radio). Repetir una vez la pantalla de bloqueo con el servidor real antes de anunciar la radio.

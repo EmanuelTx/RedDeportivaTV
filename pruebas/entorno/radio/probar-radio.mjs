@@ -113,7 +113,7 @@ async function caso(movil) {
   media(sesion && /^RedDeportiva Radio/.test(sesion.artist), `${etiqueta}: pantalla de bloqueo con el nombre de la radio`, sesion && sesion.artist);
   media(sesion && sesion.arte.length === 3 && sesion.arte.every((a) => /^https?:\/\/[^ ]+\/assets\/img\/iconos\/[^ ]+\.png \d+x\d+ image\/png$/.test(a)) && sesion.arte.some((a) => a.includes("512x512")), `${etiqueta}: logo oficial en PNG (180/192/512, dirección completa)`);
   media(sesion && sesion.acciones.play === true && sesion.acciones.pause === true, `${etiqueta}: pantalla de bloqueo con reproducir y pausa`);
-  media(sesion && ["seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].every((n) => sesion.acciones[n] === false), `${etiqueta}: sin adelantar/retroceder (en directo)`, sesion && JSON.stringify(sesion.acciones));
+  media(sesion && ["stop", "seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"].every((n) => sesion.acciones[n] === false), `${etiqueta}: solo play/pausa, igual que el diagnóstico aprobado por HTTPS`, sesion && JSON.stringify(sesion.acciones));
   media(sesion && sesion.posicion === "Infinity", `${etiqueta}: se informa transmisión en directo (sin duración)`, sesion && sesion.posicion);
   await p.screenshot({ path: path.join(CAPTURAS, `${MOTOR}-${etiqueta}-mini.png`) });
 
