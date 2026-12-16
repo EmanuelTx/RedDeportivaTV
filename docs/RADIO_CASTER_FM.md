@@ -7,7 +7,7 @@ Investigación de solo lectura sobre la documentación pública de Caster.fm. **
 | Pieza | ¿Funciona con Caster.fm gratis? |
 |---|---|
 | **Broadcast Studio → Caster** (emisión) | **Sí, sin cambiar el programa.** Caster usa Icecast 2 con usuario `source`, servidor, puerto, montaje y contraseña, que es exactamente lo que BS ya pide. *(probar: FFmpeg no figura en su lista, pero dicen que acepta «cualquier» emisor Icecast 2)* |
-| **Aviso «al aire»** en la web y en BS | **Probablemente sí.** Caster publica un estado público en formato Icecast: `https://servidor:puerto/admin/publicstats.json`. En BS y en la web alcanza con cargar esa dirección en «dirección de estado». *(probar con `caster-estado.mjs`)* |
+| **Aviso «al aire»** en la web y en BS | **Probablemente sí.** Caster publica un estado público en formato Icecast: `https://servidor:puerto/status-json.xsl`. En BS y en la web alcanza con cargar esa dirección en «dirección de estado». *(probar con `caster-estado.mjs`)* |
 | **Nuestro propio reproductor** (`<audio>`, pantalla de bloqueo con logo y partido) | **No, en el plan gratuito.** Su documentación dice que los usuarios gratuitos «solo podrán usar esos reproductores» (los de Caster). El enlace directo del audio requiere un token especial y es una ventaja del plan pago (Cloud Plus, ~US$34/mes). |
 | **Integración legal en la web** | **Sí, con su reproductor oficial incrustado.** Es un recuadro (iframe) con su código, que admite tema oscuro y nuestro color rojo. Requiere 3 enlaces ocultos a caster.fm **obligatorios**; sin ellos el reproductor no carga. |
 | **Marcador y diseño de la página** | **Sí.** El marcador, el logo, el partido y el diseño de `/radio` siguen siendo nuestros. Integración ya preparada: ver sección 2. |
@@ -109,7 +109,7 @@ En **Radio → Configuración**, entorno **Pruebas**:
 | Usuario de emisión | `source` |
 | Conexión segura (TLS) | apagada para empezar; si no conecta, probar encendida |
 | Contraseña de emisión | la contraseña de emisión de Caster |
-| Dirección del estado (opcional) | `https://<servidor>:<puerto>/admin/publicstats.json` |
+| Dirección del estado (opcional) | `https://<servidor>:<puerto>/status-json.xsl` |
 | Calidad | **96 kbps** (nunca más: el plan gratuito se apaga si se supera) |
 
 Después, iniciar la radio desde el botón de la sección Radio, con VB-CABLE o la fuente que uses. No hace falta vMix al aire ni YouTube.
@@ -156,7 +156,7 @@ Después, iniciar la radio desde el botón de la sección Radio, con VB-CABLE o 
 - Todo se prueba con la **web de PRUEBAS**: la base de datos de pruebas y el servidor local.
 - En el panel de pruebas, Radio → Servidor de audio, se carga:
   - dirección del audio: `https://www.caster.fm/reproductor/TOKEN/CANAL`;
-  - dirección del estado: `https://SERVIDOR:PUERTO/admin/publicstats.json`;
+  - dirección del estado: `https://SERVIDOR:PUERTO/status-json.xsl`;
   - el montaje.
 - Producción no se toca.
 - Para el iPhone hace falta HTTPS. Opciones:

@@ -41,7 +41,7 @@
     lugar.innerHTML = '';
     const d = document.createElement('div');
     d.className = 'cstrEmbed';
-    d.dataset.type = 'streamPlayer'; d.dataset.publictoken = token; d.dataset.theme = 'dark'; d.dataset.color = 'd80f16'; d.dataset.rendered = 'false';
+    d.dataset.type = 'newStreamPlayer'; d.dataset.publictoken = token; d.dataset.theme = 'dark'; d.dataset.color = 'd80f16'; d.dataset.rendered = 'false';
     if (canal) d.dataset.channelid = canal;
     for (const t of ['Shoutcast Hosting', 'Stream Hosting', 'Radio Server Hosting']) { const a = document.createElement('a'); a.href = 'https://www.caster.fm'; a.textContent = t; d.append(a, ' '); }
     lugar.append(d);

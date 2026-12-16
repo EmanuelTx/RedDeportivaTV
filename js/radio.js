@@ -416,7 +416,7 @@ function montarExterno() {
   const firma = p.tipo + "/" + p.token + "/" + p.canal;
   if (lugar.dataset.firma === firma && lugar.firstElementChild) return;
   lugar.dataset.firma = firma;
-  lugar.innerHTML = `<div class="cstrEmbed" data-type="streamPlayer" data-publicToken="${esc(p.token)}" data-theme="dark" data-color="e30613"${p.canal ? ` data-channelId="${esc(p.canal)}"` : ""} data-rendered="false"><a href="https://www.caster.fm">Shoutcast Hosting</a> <a href="https://www.caster.fm">Stream Hosting</a> <a href="https://www.caster.fm">Radio Server Hosting</a></div>`;
+  lugar.innerHTML = `<div class="cstrEmbed" data-type="newStreamPlayer" data-publicToken="${esc(p.token)}" data-theme="dark" data-color="e30613"${p.canal ? ` data-channelId="${esc(p.canal)}"` : ""} data-rendered="false"><a href="https://www.caster.fm">Shoutcast Hosting</a> <a href="https://www.caster.fm">Stream Hosting</a> <a href="https://www.caster.fm">Radio Server Hosting</a></div>`;
   if (typeof window.casterfmWidgetsRescan === "function") { window.casterfmWidgetsRescan(); return; }
   if (document.querySelector('script[src="' + CASTER_JS + '"]')) return;
   const s = document.createElement("script");
