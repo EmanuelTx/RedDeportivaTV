@@ -181,3 +181,20 @@ Después, iniciar la radio desde el botón de la sección Radio, con VB-CABLE o 
 - 1, 2, 3, 7 y 8 necesitan los teléfonos y tus oídos.
 - 4, 5, 6, 9b, 10 y 11 los puedo conducir y medir yo en esta PC o en la notebook, con tu autorización para el uso real de vMix.
 - **Nada de esto se publica en lareddeportivatv.com.** Al terminar te entrego la tabla con resultados reales y capturas, y recién ahí decidís si se publica.
+
+## 5. Pantalla bloqueada y metadatos con Caster gratuito (16/12/2026, pruebas reales)
+
+**iPhone real (Safari):** el audio sigue con la pantalla bloqueada, pero no aparece el reproductor multimedia.
+
+| Lo que se quería | Con Caster gratuito | Por qué |
+|---|---|---|
+| Logo, equipos, marcador, controles e información en la pantalla bloqueada | **No es posible** | La pantalla bloqueada la llena la API Media Session **del documento que reproduce el audio**. El audio suena dentro del marco (iframe) de Caster, de otro dominio. Revisado el código oficial del reproductor (`streamPlayer.js`): no usa Media Session (ni `MediaMetadata` ni `setActionHandler`) y no ofrece ninguna API para controlarlo desde nuestra página (`embed.js` solo avisa que cargó). Lo que nuestra página ponga en `navigator.mediaSession` no se aplica al audio de otro documento. Para que el audio sea nuestro haría falta la dirección directa del stream: no se extrae (pedido del responsable) y en el plan gratuito el «Direct stream link» es pago. Que iOS no muestre nada es coherente con que Safari no lleve a la pantalla bloqueada el audio de un marco de otro sitio (inferencia, no confirmada en documentación de Apple). |
+| Truco de audio silencioso propio con nuestros datos | **Descartado** | Mostraría datos y botones que no controlan el audio real de Caster (pausa engañosa) y puede cortar el audio del marco en iOS. |
+| Título del partido en el reproductor de Caster («Unknown») | **Sí, probado** | Mecanismo estándar de Icecast `admin/metadata?mode=updinfo` con la misma clave de emisión: respuesta «Metadata update successful»; el reproductor oficial mostró «Atlético Oriente 2-1 Sportivo Paraná · EN VIVO» (acentos correctos). Herramienta: `RedDeportivaTV-BroadcastStudio/pruebas/caster-metadatos.mjs`. |
+| Descripción de la emisora («Unspecified description») | **Sí, probado** | FFmpeg con `-ice_description "Fútbol en vivo · RedDeportivaTV" -ice_genre Deportes -ice_url https://lareddeportivatv.com`: el servidor publicó los tres campos. Herramienta: `pruebas/caster-descripcion.mjs`. |
+
+Notas:
+- El título se borra cuando la fuente se reconecta: BS debe volver a enviarlo después de cada reconexión.
+- Para no adelantar goles, BS debería enviar el título con el marcador **después** del retraso de la radio (hoy 8 s; latencia medida 5,6 s + búfer del navegador).
+- Ambos cambios son de Broadcast Studio (agregar 3 argumentos a FFmpeg y un envío de título al cambiar el marcador). Quedan como **propuesta para la 1.12**; no se modificó BS.
+- Con un proveedor propio (Icecast en un servidor nuestro) vuelve todo: nuestro reproductor ya implementa Media Session completa (logo, equipos, marcador, controles), probada en iPhone real por HTTPS.
