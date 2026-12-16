@@ -229,7 +229,7 @@ ${marco.inferior}
   <script src="/js/coberturas.js"></script>
 ${extraJs.map((s) => `  <script src="${esc(s)}"></script>`).join("\n")}
 ${modulos.map((s) => `  <script type="module" src="${esc(s)}"></script>`).join("\n")}
-  <script type="module" src="/js/radio.js?v=2026-12-17"></script>
+  <script type="module" src="/js/radio.js?v=2026-12-18"></script>
 </body>
 </html>`;
 

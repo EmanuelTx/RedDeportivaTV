@@ -120,6 +120,38 @@ async function caso(movil) {
   ok(await p.locator("#rr-hoja").isVisible() && await marco() === m1, `${et}: nuestro ▶ de /radio/ abre el panel con el reproductor`);
   ok(await p.locator('iframe[src*="widgets.cloud.caster.fm"]').count() === 1, `${et}: siempre un solo reproductor de Caster`);
 
+  /* 6b. Corte de la emisión y vuelta: aviso «se restableció» sin tocar el reproductor */
+  const TEXTO = "La transmisión se restableció. Si dejaste de escuchar, pulsá PLAY para continuar.";
+  const aviso = p.locator('#rr-hoja [data-rr="aviso-vuelta"]');
+  const recargas = pedidosReproductor;
+  const refrescar = async () => { await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await esperar(1200); };
+  ok(await aviso.isHidden(), `${et}: sin corte, no hay aviso`);
+  estadoApi = { en_vivo: [], radio: { ...AL_AIRE, al_aire: false, oyentes: 0, inicio: null } };
+  await refrescar();
+  ok(await aviso.isHidden() && await marco() === m1, `${et}: durante el corte no se muestra el aviso ni se toca el reproductor`);
+  estadoApi = { en_vivo: [], radio: { ...AL_AIRE, inicio: new Date().toISOString() } };
+  await refrescar();
+  ok(await aviso.isVisible() && (await aviso.innerText()).includes(TEXTO), `${et}: al volver la emisión aparece el aviso con el texto pedido`);
+  ok(await marco() === m1 && pedidosReproductor === recargas, `${et}: el aviso no recarga ni reemplaza el reproductor de Caster (quien sigue escuchando no se corta)`);
+  ok(await p.locator('#rr-hoja [data-rr="aviso-vuelta"]').evaluate((el) => el.getAttribute("role")) === "status", `${et}: el aviso se anuncia a lectores de pantalla sin robar el foco`);
+  await p.locator("#rr-hoja [data-rr-accion='contraer']").click();
+  const mini = p.locator(".rr-mini__estado");
+  ok(await mini.isVisible() && /Volvió la transmisión/.test(await mini.innerText()), `${et}: con el panel minimizado, la barra también avisa`);
+  await p.locator(".rr-mini [data-rr-accion='alternar']").click();
+  ok(await aviso.isVisible() && await marco() === m1, `${et}: al desplegar el panel el aviso está junto al mismo reproductor`);
+  await aviso.locator("[data-rr-accion='cerrar-aviso']").click();
+  ok(await aviso.isHidden() && await marco() === m1, `${et}: la ✕ cierra el aviso y el reproductor sigue`);
+  // Corte que el sondeo no llegó a ver: la emisión vuelve con otra hora de inicio
+  const inicioPrevio = estadoApi.radio.inicio;
+  await refrescar();
+  ok(await aviso.isHidden(), `${et}: la misma emisión no repite el aviso`);
+  estadoApi = { en_vivo: [], radio: { ...AL_AIRE, inicio: new Date(Date.parse(inicioPrevio) + 60000).toISOString() } };
+  await refrescar();
+  ok(await aviso.isVisible(), `${et}: un corte corto entre consultas (otra hora de inicio) también muestra el aviso`);
+  await p.locator('#rdtv-radio [data-rr="externo"] iframe').click();
+  await esperar(400);
+  ok(await aviso.isHidden(), `${et}: al tocar el reproductor (para dar PLAY) el aviso se retira solo`);
+
   /* 7. Fin de la transmisión */
   estadoApi = { en_vivo: [], radio: FIN };
   await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

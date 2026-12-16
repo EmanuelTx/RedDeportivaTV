@@ -47,7 +47,7 @@ export async function onRequestGet(ctx) {
       tipo: "website", cuerpo, estado: 200,
       noindex: url.hostname.endsWith(".pages.dev"),
       canonica: url.origin + "/radio/",
-      extraCss: ["/css/radio.css?v=2026-12-17"]
+      extraCss: ["/css/radio.css?v=2026-12-18"]
     });
   } catch (error) {
     console.error("radio:", error.message);

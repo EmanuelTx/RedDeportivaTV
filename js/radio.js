@@ -37,7 +37,10 @@ const SONDEO_LENTO = 60000;
 const GRACIA_CORTE = 60000;              // radio prendida pero sin audio: se insiste hasta 60 s (corte del codificador o del servidor)
 const ESPERA_CORTE = 4;                   // … probando cada 4 s como máximo, para volver apenas regrese
 const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
-const CSS = "/css/radio.css?v=2026-12-17";
+const SONDEO_EXTERNO = 15000;             // reproductor del proveedor abierto y a la vista: se nota antes un corte y su vuelta
+const AVISO_VUELTA_MS = 180000;           // el aviso «se restableció» se retira solo a los 3 min (o al tocar el reproductor)
+const TEXTO_VUELTA = "La transmisión se restableció. Si dejaste de escuchar, pulsá PLAY para continuar.";
+const CSS = "/css/radio.css?v=2026-12-18";
 // Reproductor externo (Caster.fm, plan gratuito). Los 3 enlaces son OBLIGATORIOS según Caster: sin ellos no carga.
 const CASTER_JS = "https://cdn.cloud.caster.fm/widgets/embed.js";
 const CASTER_RE = /^https:\/\/(?:www\.)?caster\.fm\/reproductor\/([A-Za-z0-9._~-]{4,120})(?:\/([A-Za-z0-9._~-]{1,60}))?\/?$/;
@@ -55,7 +58,11 @@ const st = {
   sinEmisionDesde: 0,   // desde cuándo la radio está prendida pero sin audio (durante una reconexión)
   generacion: 0,        // invalida reintentos viejos
   desfase: 0,           // hora del servidor − hora del teléfono (ms)
-  marcaTimer: null      // repintado cuando vence el retraso del marcador
+  marcaTimer: null,     // repintado cuando vence el retraso del marcador
+  // Reproductor externo: el servidor corta a los oyentes cuando la emisión se cae y el reproductor del
+  // proveedor no siempre vuelve solo. Se detecta el corte (fuera del aire, o cambio de «inicio» de la
+  // emisión) y, cuando vuelve, se muestra un aviso que no toca el reproductor ni el audio de nadie.
+  vuelta: { inicio: null, corte: false, aviso: false, temporizador: null }
 };
 let audio = null;
 let raiz = null;
@@ -169,6 +176,7 @@ export function plantillaCompleta() {
         <input type="range" min="0" max="100" step="1" data-rr="volumen">
       </label>
       <p class="rr-volumen-aviso" data-rr="volumen-aviso" hidden>${IC.volumen}<span>Volumen con los botones del teléfono</span></p>
+      <p class="rr-aviso-vuelta" data-rr="aviso-vuelta" role="status" hidden><span>${TEXTO_VUELTA}</span><button class="rr-aviso-vuelta__cerrar" type="button" data-rr-accion="cerrar-aviso" aria-label="Cerrar el aviso">${IC.cerrar}</button></p>
       <div class="rr-externo" data-rr="externo" hidden></div>
     </div>
     <p class="rr-ahorro" data-rr="ahorro">${IC.hoja}<span></span></p>
@@ -291,7 +299,7 @@ function pintar() {
   poner("mini-estado", (el) => {
     el.dataset.fase = fase;
     const t = tiempoPartido(d);
-    el.lastElementChild.textContent = st.fase === "sonando" && t ? "En vivo · " + t : txt;
+    el.lastElementChild.textContent = st.vuelta.aviso ? "Volvió la transmisión · tocá PLAY" : st.fase === "sonando" && t ? "En vivo · " + t : txt;
   });
   poner("mini-titulo", (el) => { el.textContent = tituloCorto(d); });
   poner("mini-marca", (el) => {
@@ -332,6 +340,8 @@ function pintar() {
   poner("volumen-caja", (el) => { el.hidden = Boolean(ext) || !volumenControlable(); });
   poner("volumen-aviso", (el) => { el.hidden = Boolean(ext) || !esIOS(); });
   poner("externo", (el) => { el.hidden = !raiz || !raiz.contains(el) || !(ext || el.firstElementChild); });
+  poner("aviso-vuelta", (el) => { el.hidden = !st.vuelta.aviso || !raiz || !raiz.contains(el); });
+  if (st.vuelta.aviso) document.documentElement.dataset.radioAviso = "vuelta"; else delete document.documentElement.dataset.radioAviso;
   if (raiz) ajustarVisibilidadFlotante();
   poner("volumen", (el) => { if (audio && document.activeElement !== el) el.value = Math.round(audio.volume * 100); });
   actualizarSesionMedia();
@@ -425,7 +435,39 @@ function montarExterno() {
   document.head.appendChild(s);
 }
 
+/* Aviso de vuelta tras un corte (solo con el reproductor del proveedor abierto). No se puede saber si el
+   reproductor de otro sitio sigue sonando, así que el aviso es discreto: no tapa nada, no recarga el
+   reproductor y se va solo al tocar el reproductor, al cerrarlo con la ✕ o a los 3 minutos. */
+function revisarVuelta(d) {
+  const v = st.vuelta;
+  if (st.fase !== "externo" || !externoMontado()) { v.corte = false; v.inicio = d && d.al_aire ? d.inicio || null : null; return; }
+  if (!d.al_aire) { v.corte = true; return; }
+  const otraEmision = Boolean(v.inicio && d.inicio && d.inicio !== v.inicio);
+  if (v.corte || otraEmision) mostrarAvisoVuelta();
+  v.corte = false;
+  if (d.inicio) v.inicio = d.inicio;
+}
+function mostrarAvisoVuelta() {
+  st.vuelta.aviso = true;
+  clearTimeout(st.vuelta.temporizador);
+  st.vuelta.temporizador = setTimeout(ocultarAvisoVuelta, AVISO_VUELTA_MS);
+}
+function ocultarAvisoVuelta() {
+  if (!st.vuelta.aviso) return;
+  st.vuelta.aviso = false;
+  clearTimeout(st.vuelta.temporizador);
+  pintar();
+}
+/* Estado nuevo de la radio: se guarda y se revisa si hubo un corte con el reproductor externo abierto. */
+function recibirEstado(d) {
+  st.datos = d;
+  revisarVuelta(d);
+  pintar();
+}
+
 function desmontarExterno() {
+  ocultarAvisoVuelta();
+  st.vuelta.corte = false; st.vuelta.inicio = null;
   const lugar = raiz && raiz.querySelector('[data-rr="externo"]');
   if (lugar) { lugar.innerHTML = ""; lugar.dataset.firma = ""; }
 }
@@ -526,17 +568,14 @@ function iniciarSondeo() {
     if (!st.abierta) return;
     try {
       const nuevo = await pedirEstado();
-      st.datos = nuevo;
-      if (!nuevo.al_aire && ["detenida", "pausada", "bloqueada"].includes(st.fase)) {
-        // sin emisión y sin audio en curso: se informa (el audio en curso avisa solo si se corta)
-      }
-      pintar();
+      recibirEstado(nuevo);
     } catch (_) { /* se reintenta en la próxima vuelta */ }
   };
   st.sondeo = setTimeout(vuelta, intervaloSondeo());
 }
 function intervaloSondeo() {
-  return !document.hidden && st.fase === "sonando" ? SONDEO_VISIBLE : SONDEO_LENTO;
+  if (document.hidden) return SONDEO_LENTO;
+  return st.fase === "sonando" ? SONDEO_VISIBLE : st.fase === "externo" ? SONDEO_EXTERNO : SONDEO_LENTO;
 }
 
 function relojVisible() {
@@ -734,6 +773,15 @@ document.addEventListener("click", (e) => {
   else if (a === "contraer") expandir(false);
   else if (a === "cerrar") cerrar();
   else if (a === "compartir") compartir();
+  else if (a === "cerrar-aviso") ocultarAvisoVuelta();
+});
+
+// Quien toca el reproductor del proveedor (para darle PLAY) pasa el foco a su iframe: el aviso ya cumplió.
+window.addEventListener("blur", () => {
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (st.vuelta.aviso && a && a.tagName === "IFRAME" && a.closest('[data-rr="externo"]')) ocultarAvisoVuelta();
+  }, 0);
 });
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.expandida) expandir(false); });
@@ -741,7 +789,7 @@ window.addEventListener("online", () => { if (st.fase === "sin-red") { st.intent
 window.addEventListener("offline", () => { if (["sonando", "conectando", "reconectando"].includes(st.fase)) { st.generacion++; cortarDescarga(); cambiarFase("sin-red"); } });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !st.abierta) return;
-  if (st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {}); }
+  if (st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then(recibirEstado).catch(() => {}); }
   // Al desbloquear el teléfono: si «suena» pero el audio quedó trabado, se reconecta al directo
   if (st.fase === "sonando" && audio) {
     const t = audio.currentTime, gen = st.generacion;

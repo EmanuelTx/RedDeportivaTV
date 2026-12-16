@@ -262,6 +262,13 @@ html.radio-navegando::before {
   font-family: var(--font-display); font-weight: 800; font-stretch: var(--tit-ancho, 87.5%); text-transform: uppercase;
   font-size: clamp(1rem, 3.4vw, 1.4rem); line-height: 1.05; overflow-wrap: anywhere;
 }
+/* Celulares: el escudo arriba y el nombre debajo, a todo el ancho de su columna; así un nombre largo
+   («Libre Sport Caaguazú») corta entre palabras y no a mitad de una. */
+@media (max-width: 560px) {
+  .aire__equipo, .aire__equipo--der { flex-direction: column; text-align: center; gap: 6px; }
+  .aire__equipo .rr-escudo { width: 40px; }
+  .aire__equipo b { font-size: clamp(.95rem, 4.2vw, 1.15rem); overflow-wrap: break-word; hyphens: auto; }
+}
 .aire__goles { font-family: var(--font-display); font-weight: 800; font-stretch: var(--num-ancho, 75%); font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1; white-space: nowrap; }
 .aire__goles i { font-style: normal; color: var(--red); padding: 0 .1em; }
 .aire__titulo { margin: 0; font-size: clamp(1.4rem, 5vw, 2.2rem); line-height: 1; }
@@ -303,6 +310,32 @@ html.radio-navegando::before {
 .rr-externo[hidden] { display: none; }
 .rr-externo iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
 .rr-externo__error { margin: 0; color: var(--rr-gris, #a6a6ab); font-size: .9rem; }
+
+/* Aviso «la transmisión se restableció» (reproductor externo): franja roja sobre el reproductor, sin tapar
+   nada ni moverlo de lugar. En la barra mini, el estado se vuelve rojo para que se note sin abrir el panel. */
+.rr-aviso-vuelta {
+  flex: 1 1 100%; display: flex; align-items: flex-start; gap: 10px; margin: 0;
+  padding: 10px 8px 10px 14px; border-radius: 10px; background: var(--red); color: #fff;
+  font-size: .92rem; font-weight: 700; line-height: 1.35;
+  animation: rrAvisoEntra .32s ease-out;
+}
+.rr-aviso-vuelta[hidden] { display: none; }
+/* Con el reproductor externo, el aviso va arriba del reproductor a lo ancho (la fila no se comprime). */
+html[data-radio-proveedor] .rr-hoja .rr-mando { flex-wrap: wrap; gap: 10px; }
+.rr-aviso-vuelta__cerrar svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.rr-aviso-vuelta span { flex: 1; }
+.rr-aviso-vuelta__cerrar {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px 0;
+  border: 0; border-radius: 8px; background: rgba(0, 0, 0, .22); color: #fff; cursor: pointer;
+}
+.rr-aviso-vuelta__cerrar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rr-aviso-vuelta__cerrar svg { width: 16px; height: 16px; }
+html[data-radio-aviso="vuelta"] .rr-mini__estado { color: #fff; }
+html[data-radio-aviso="vuelta"] .rr-mini__estado .rr-punto { background: var(--red); box-shadow: 0 0 0 3px rgba(227, 6, 19, .35); animation: rrLatido 1s ease-in-out infinite; }
+@keyframes rrAvisoEntra { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rr-aviso-vuelta, html[data-radio-aviso="vuelta"] .rr-mini__estado .rr-punto { animation: none; }
+}
 html[data-radio-proveedor] .rr-hoja .rr-play--grande,
 html[data-radio-proveedor] .rr-hoja .rr-onda--grande,
 html[data-radio-proveedor] .rr-mini .rr-onda { display: none; }
