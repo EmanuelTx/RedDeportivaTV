@@ -98,6 +98,11 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return res.end(fs.readFileSync(path.join(AQUI, "radio", "diagnostico-iphone.html")));
     }
+    // Prueba del reproductor oficial de Caster.fm (plan gratuito) dentro del diseño de la radio. SOLO PRUEBAS.
+    if (url.pathname === "/_pruebas/caster") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(fs.readFileSync(path.join(AQUI, "radio", "caster-prueba.html")));
+    }
     // Audio de prueba por la MISMA dirección del sitio (así la prueba también funciona si el sitio va por HTTPS).
     if (url.pathname === "/_pruebas/audio") {
       const origen = process.env.RDTV_AUDIO_PRUEBA || "http://127.0.0.1:8010/vivo";
