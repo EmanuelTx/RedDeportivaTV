@@ -16,6 +16,13 @@
    · La animación de «onda» es decorativa y solo se mueve mientras suena:
      el audio NO pasa por Web Audio, porque en iPhone eso corta el sonido
      con la pantalla bloqueada.
+   · Proveedor del audio: por defecto, NUESTRO reproductor (<audio> contra
+     Icecast). Si la «dirección del audio» configurada en el panel tiene la
+     forma https://www.caster.fm/reproductor/<token público>[/<canal>], se usa
+     el reproductor oficial de Caster.fm (plan gratuito: solo se permite su
+     reproductor incrustado). Todo lo demás —marcador, reloj, «al aire»,
+     barra flotante, navegación continua, patrocinadores— sigue igual.
+     Volver a nuestro reproductor = volver a cargar la dirección de Icecast.
    ========================================================= */
 
 const API = "/api/en-vivo";
@@ -30,7 +37,10 @@ const SONDEO_LENTO = 60000;
 const GRACIA_CORTE = 60000;              // radio prendida pero sin audio: se insiste hasta 60 s (corte del codificador o del servidor)
 const ESPERA_CORTE = 4;                   // … probando cada 4 s como máximo, para volver apenas regrese
 const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
-const CSS = "/css/radio.css?v=2026-12-13";
+const CSS = "/css/radio.css?v=2026-12-17";
+// Reproductor externo (Caster.fm, plan gratuito). Los 3 enlaces son OBLIGATORIOS según Caster: sin ellos no carga.
+const CASTER_JS = "https://cdn.cloud.caster.fm/widgets/embed.js";
+const CASTER_RE = /^https:\/\/(?:www\.)?caster\.fm\/reproductor\/([A-Za-z0-9._~-]{4,120})(?:\/([A-Za-z0-9._~-]{1,60}))?\/?$/;
 
 const st = {
   datos: null,          // último estado de /api/en-vivo → radio
@@ -52,6 +62,14 @@ let raiz = null;
 let cssPromesa = null;
 
 /* ---------------- utilidades ---------------- */
+/* Qué reproductor corresponde a una dirección de audio: null = el nuestro. */
+export function proveedorDe(url) {
+  const m = typeof url === "string" ? CASTER_RE.exec(url) : null;
+  return m ? { tipo: "caster", token: m[1], canal: m[2] || "" } : null;
+}
+const externo = () => proveedorDe(st.datos && st.datos.audio_url);
+// El reproductor del proveedor ya está puesto (puede estar sonando): manda sobre datos viejos de la página.
+const externoMontado = () => Boolean(raiz && raiz.querySelector('[data-rr="externo"] > *'));
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 const iniciales = (n) => String(n || "?").split(/\s+/).filter((p) => p && !/^(club|cd|c\.d\.|fc|sc|de|del|la|el)$/i.test(p)).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
@@ -151,6 +169,7 @@ export function plantillaCompleta() {
         <input type="range" min="0" max="100" step="1" data-rr="volumen">
       </label>
       <p class="rr-volumen-aviso" data-rr="volumen-aviso" hidden>${IC.volumen}<span>Volumen con los botones del teléfono</span></p>
+      <div class="rr-externo" data-rr="externo" hidden></div>
     </div>
     <p class="rr-ahorro" data-rr="ahorro">${IC.hoja}<span></span></p>
     <div class="rr-acciones">
@@ -196,6 +215,7 @@ function textoFase() {
     case "sin-red": return "Sin conexión a Internet · reintenta sola";
     case "terminada": return "La transmisión terminó";
     case "bloqueada": return "Tocá ▶ para escuchar";
+    case "externo": return d && d.al_aire ? "Al aire · tocá ▶ en el reproductor" : "No estamos al aire";
     default:
       if (!d) return "Comprobando…";
       if (!d.habilitada || !d.al_aire) return "No estamos al aire";
@@ -247,9 +267,17 @@ function pintar() {
   const fase = claseFase();
   const sonando = st.fase === "sonando";
   const activa = ["sonando", "conectando", "reconectando", "sin-red"].includes(st.fase);
+  const ext = externo();
   document.documentElement.dataset.radio = fase;
+  if (ext || externoMontado()) document.documentElement.dataset.radioProveedor = ext ? ext.tipo : "externo"; else delete document.documentElement.dataset.radioProveedor;
   $$(".rr-onda").forEach((o) => o.classList.toggle("rr-onda--activa", sonando));
   $$("[data-rr-accion='alternar']").forEach((b) => {
+    if (ext) {   // con reproductor externo, nuestro ▶ abre el panel donde está el reproductor del proveedor
+      b.innerHTML = IC.play;
+      b.setAttribute("aria-label", "Abrir el reproductor de la radio");
+      b.disabled = !d.al_aire && st.fase !== "externo";
+      return;
+    }
     b.innerHTML = activa ? IC.pausa : IC.play;
     b.setAttribute("aria-label", activa ? "Pausar la radio" : "Escuchar la radio en vivo");
     b.disabled = !activa && !(d.al_aire || st.fase === "bloqueada" || st.fase === "pausada");
@@ -301,8 +329,10 @@ function pintar() {
         return `<li>${p.enlace ? `<a href="${esc(p.enlace)}" target="_blank" rel="sponsored noopener">${cont}</a>` : cont}</li>`;
       }).join("")}</ul>` : "";
   });
-  poner("volumen-caja", (el) => { el.hidden = !volumenControlable(); });
-  poner("volumen-aviso", (el) => { el.hidden = !esIOS(); });
+  poner("volumen-caja", (el) => { el.hidden = Boolean(ext) || !volumenControlable(); });
+  poner("volumen-aviso", (el) => { el.hidden = Boolean(ext) || !esIOS(); });
+  poner("externo", (el) => { el.hidden = !raiz || !raiz.contains(el) || !(ext || el.firstElementChild); });
+  if (raiz) ajustarVisibilidadFlotante();
   poner("volumen", (el) => { if (audio && document.activeElement !== el) el.value = Math.round(audio.volume * 100); });
   actualizarSesionMedia();
 }
@@ -374,10 +404,44 @@ function cambiarFase(f) {
   pintar();
 }
 
+/* ---------------- reproductor externo (Caster.fm) ----------------
+   Un solo reproductor del proveedor por visita, dentro del panel flotante (que sobrevive a la
+   navegación continua): mover un iframe de lugar lo recarga y cortaría el audio. Nuestro ▶ abre
+   ese panel; el audio lo maneja el reproductor del proveedor (play, volumen, reconexión, pantalla
+   de bloqueo). Al cerrar la radio se quita el reproductor y el audio se corta. */
+function montarExterno() {
+  const p = externo();
+  if (!p || !raiz) return;
+  const lugar = raiz.querySelector('[data-rr="externo"]');
+  const firma = p.tipo + "/" + p.token + "/" + p.canal;
+  if (lugar.dataset.firma === firma && lugar.firstElementChild) return;
+  lugar.dataset.firma = firma;
+  lugar.innerHTML = `<div class="cstrEmbed" data-type="streamPlayer" data-publicToken="${esc(p.token)}" data-theme="dark" data-color="e30613"${p.canal ? ` data-channelId="${esc(p.canal)}"` : ""} data-rendered="false"><a href="https://www.caster.fm">Shoutcast Hosting</a> <a href="https://www.caster.fm">Stream Hosting</a> <a href="https://www.caster.fm">Radio Server Hosting</a></div>`;
+  if (typeof window.casterfmWidgetsRescan === "function") { window.casterfmWidgetsRescan(); return; }
+  if (document.querySelector('script[src="' + CASTER_JS + '"]')) return;
+  const s = document.createElement("script");
+  s.src = CASTER_JS; s.async = true; s.dataset.persistente = "";
+  s.onerror = () => { lugar.innerHTML = '<p class="rr-externo__error">No se pudo cargar el reproductor. Revisá la conexión y volvé a abrir la radio.</p>'; lugar.dataset.firma = ""; };
+  document.head.appendChild(s);
+}
+
+function desmontarExterno() {
+  const lugar = raiz && raiz.querySelector('[data-rr="externo"]');
+  if (lugar) { lugar.innerHTML = ""; lugar.dataset.firma = ""; }
+}
+
+function abrirExterno() {
+  if (!st.abierta) abrir();
+  st.fase = "externo";
+  asegurarFlotante().then(() => { montarExterno(); ajustarVisibilidadFlotante(); expandir(true); pintar(); });
+  iniciarSondeo();
+}
+
 /* Conecta al directo. DEBE llamarse dentro del toque del usuario (iPhone exige el gesto). */
 function conectar() {
   const d = st.datos;
   if (!d || !d.audio_url) return;
+  if (externo()) { abrirExterno(); return; }
   crearAudio();
   clearTimeout(st.temporizador);
   const gen = ++st.generacion;
@@ -444,6 +508,10 @@ function terminar() {
 }
 
 function alternar() {
+  if (externo()) {
+    if (st.fase === "externo" && st.abierta) { expandir(!st.expandida); return; }
+    if (st.datos.al_aire) { abrirExterno(); return; }
+  }
   if (["sonando", "conectando", "reconectando", "sin-red"].includes(st.fase)) { pausar(); return; }
   st.intento = 0; st.sinEmisionDesde = 0;
   if (st.datos && st.datos.al_aire) { if (!st.abierta) abrir(); conectar(); return; }
@@ -504,7 +572,7 @@ function textoSesion(d) {
 }
 
 function actualizarSesionMedia(forzar = false) {
-  if (!("mediaSession" in navigator)) return;
+  if (!("mediaSession" in navigator) || externo()) return;   // con reproductor externo, la pantalla de bloqueo la maneja el proveedor
   try {
     const sonando = st.fase === "sonando";
     const texto = textoSesion(st.datos || {});
@@ -536,8 +604,12 @@ function prepararSesionMedia() {
 }
 
 /* ---------------- abrir / cerrar / expandir ---------------- */
-async function asegurarFlotante() {
-  if (raiz) return raiz;
+let flotantePromesa = null;
+function asegurarFlotante() {   // una sola vez aunque se llame dos veces seguidas (abrir + reproductor externo)
+  if (raiz) return Promise.resolve(raiz);
+  return flotantePromesa || (flotantePromesa = crearFlotante());
+}
+async function crearFlotante() {
   await cargarCss();
   raiz = document.createElement("section");
   raiz.id = "rdtv-radio";
@@ -566,6 +638,7 @@ function cerrar() {
   clearTimeout(st.temporizador);
   clearTimeout(st.sondeo); st.sondeo = null;
   cortarDescarga();
+  desmontarExterno();
   st.fase = "detenida";
   st.abierta = false;
   st.expandida = false;
@@ -593,8 +666,10 @@ function expandir(si) {
 function ajustarVisibilidadFlotante() {
   if (!raiz) return;
   const enPagina = Boolean(document.querySelector("[data-radio-pagina]"));
-  raiz.hidden = !st.abierta || enPagina;
-  if (enPagina && st.expandida) expandir(false);
+  // Con reproductor externo, el panel flotante es donde suena: también se muestra en /radio/.
+  const ext = externoMontado();
+  raiz.hidden = !st.abierta || (enPagina && !ext);
+  if (enPagina && st.expandida && !ext) expandir(false);
 }
 
 function enlazarVolumen(donde) {
@@ -646,6 +721,7 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     const url = b.dataset.audioUrl;
     if (url && (!st.datos || !st.datos.audio_url)) st.datos = Object.assign({}, st.datos, { audio_url: url, al_aire: true, habilitada: true });
+    if (externo()) { abrirExterno(); pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {}); return; }
     abrir();
     if (!["sonando", "conectando", "reconectando"].includes(st.fase)) { st.intento = 0; st.sinEmisionDesde = 0; conectar(); }
     if (!st.datos.campeonato) pedirEstado().then((d) => { st.datos = Object.assign({}, d, d.audio_url ? {} : { audio_url: st.datos.audio_url }); pintar(); }).catch(() => {});
@@ -833,7 +909,7 @@ function arrancar() {
     pedirEstado().then((d) => {
       st.datos = d;
       if (!d.al_aire) { try { sessionStorage.removeItem(SESION); } catch (_) { /* nada */ } return; }
-      st.fase = "bloqueada";
+      st.fase = proveedorDe(d.audio_url) ? "detenida" : "bloqueada";   // externo: se vuelve a abrir con ▶
       abrir();
       iniciarSondeo();
     }).catch(() => {});

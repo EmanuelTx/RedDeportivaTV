@@ -10,7 +10,7 @@ Investigación de solo lectura sobre la documentación pública de Caster.fm. **
 | **Aviso «al aire»** en la web y en BS | **Probablemente sí.** Caster publica un estado público en formato Icecast: `https://servidor:puerto/admin/publicstats.json`. En BS y en la web alcanza con cargar esa dirección en «dirección de estado». *(probar con `caster-estado.mjs`)* |
 | **Nuestro propio reproductor** (`<audio>`, pantalla de bloqueo con logo y partido) | **No, en el plan gratuito.** Su documentación dice que los usuarios gratuitos «solo podrán usar esos reproductores» (los de Caster). El enlace directo del audio requiere un token especial y es una ventaja del plan pago (Cloud Plus, ~US$34/mes). |
 | **Integración legal en la web** | **Sí, con su reproductor oficial incrustado.** Es un recuadro (iframe) con su código, que admite tema oscuro y nuestro color rojo. Requiere 3 enlaces ocultos a caster.fm **obligatorios**; sin ellos el reproductor no carga. |
-| **Marcador y diseño de la página** | **Sí.** El marcador, el logo, el partido y el diseño de `/radio` siguen siendo nuestros; solo cambia el botón de reproducción por el recuadro de Caster. |
+| **Marcador y diseño de la página** | **Sí.** El marcador, el logo, el partido y el diseño de `/radio` siguen siendo nuestros. Integración ya preparada: ver sección 2. |
 
 **Qué se pierde frente al servidor propio:**
 - La pantalla de bloqueo con nuestro logo y el partido, que aprobaste en el iPhone. El iPhone va a mostrar lo que muestre el reproductor de Caster *(probar)*.
@@ -26,14 +26,56 @@ Investigación de solo lectura sobre la documentación pública de Caster.fm. **
 - Publicidad: en la página de radio que arman ellos. **No insertan publicidad en el audio.** No está documentado si el recuadro incrustado muestra publicidad *(probar)*.
 - No hay ninguna regla sobre transmisiones deportivas. Los derechos de lo que se transmite son responsabilidad nuestra: transmitir los partidos que ya transmitimos por YouTube está en las mismas condiciones.
 
-## 2. Qué haría falta cambiar en la web (propuesta, NO hecho)
+## 2. Integración preparada (rama `radio-en-vivo`, 17/12/2026 — NO publicada)
 
-Para publicar la radio con Caster haría falta un cambio chico en la web, en `js/radio.js` y `radio/index`:
-- un modo «reproductor externo» que, en lugar de nuestro `<audio>`, muestre el recuadro oficial de Caster con su token público;
-- el estado «al aire» seguiría saliendo de `estado_url`, ahora apuntado a `publicstats.json`;
-- **sin cambios en la API ni en la base de datos**, si alcanza con guardar el token público en la configuración de la radio.
+**Nuestro reproductor no se eliminó ni se modificó.** Se agregó un segundo modo, «reproductor externo», que se activa solo según la dirección del audio cargada en el panel (Radio → Servidor de audio):
 
-Lo preparo recién después de la prueba y con tu aprobación, primero en el entorno de pruebas.
+| Dirección del audio en el panel | Qué reproductor usa la web |
+|---|---|
+| `https://radio.lareddeportivatv.com/vivo` (o cualquier Icecast) | **El nuestro**, completo: `<audio>`, pantalla de bloqueo con logo y partido, volumen, ahorro de datos, reconexión propia |
+| `https://www.caster.fm/reproductor/TOKEN-PÚBLICO/CANAL` | **El oficial de Caster.fm** dentro de nuestro panel de radio |
+
+Volver a nuestro reproductor = volver a pegar la dirección de Icecast. Sin rediseño, sin publicar código nuevo.
+Si mañana hay otro proveedor con reproductor obligatorio, se agrega en el mismo lugar (`proveedorDe()` en `js/radio.js`).
+
+**Qué se mantiene igual con Caster:**
+- barra de radio abajo en todas las páginas;
+- panel desplegable con torneo, equipos, escudos, **marcador**, reloj, «En vivo / Fuera del aire», patrocinadores, «Ver con video» y «Compartir»;
+- página `/radio/` con nuestro diseño y nuestro ▶ grande;
+- navegación por el sitio **sin cortar el audio**;
+- el aviso «al aire» de la portada.
+
+**Qué cambia con Caster:**
+- dentro del panel, nuestro ▶ grande, la onda y el volumen ceden el lugar al reproductor de Caster, con tema oscuro y nuestro rojo `#e30613`;
+- nuestro ▶ (barra, portada y `/radio/`) abre el panel donde está el reproductor de Caster, y ahí se toca su ▶. Caster no permite controlar su reproductor desde afuera.
+
+**Detalles técnicos:**
+- **Sin cambios en la API ni en la base de datos.** La dirección con el token pasa la validación actual (`url_audio_valida`). El token público es público por diseño.
+- Hay **un solo reproductor de Caster por visita**, dentro del panel flotante, para que no se recargue al navegar.
+- El código de Caster **no se descarga hasta que la persona toca «Escuchar»** (privacidad y datos).
+- Al cerrar la radio se quita el reproductor de Caster y el audio se corta.
+- Se respetan las condiciones de Caster: su reproductor sin modificar y los 3 enlaces obligatorios.
+- **Archivos tocados:**
+  - `js/radio.js`: modo externo;
+  - `css/radio.css`: estilos del recuadro;
+  - `admin/js/radio.js`: ayuda del panel;
+  - versiones de caché en `index.html`, `functions/_lib/plantilla.js` y `functions/radio/index.js`.
+
+**Pruebas automáticas (simuladas, sin Internet):**
+
+| Prueba | Resultado |
+|---|---|
+| `pruebas/entorno/radio/probar-caster.mjs`, modo Caster, Edge (computadora y celular) | **55/55** |
+| `pruebas/entorno/radio/probar-caster.mjs`, modo Caster, WebKit (motor de Safari) | **55/55** |
+| `probar-radio.mjs`, nuestro reproductor, Edge | **128/128**, sin cambios |
+| `probar-radio.mjs`, nuestro reproductor, WebKit | **100/100**, sin cambios |
+| `probar-panel-radio.mjs`, panel | **52/52** |
+
+Detalles:
+- En el modo Caster, el reproductor de Caster es una imitación local que aplica su misma regla de los 3 enlaces.
+- En el panel, la primera corrida tuvo un error 404 de un recurso que no se repitió.
+
+**Lo que estas pruebas NO demuestran:** que el reproductor real de Caster suene, su comportamiento con el teléfono bloqueado, su atraso, su reconexión ni su publicidad. Eso es la sección 4.
 
 ## 3. Guía: crear la cuenta y probar (sin pagar nada)
 
@@ -105,3 +147,37 @@ Después, iniciar la radio desde el botón de la sección Radio, con VB-CABLE o 
 - Otros emisores: https://www.caster.fm/help/cloud/broadcasting-tutorials/other-broadcast-software/
 - Condiciones: https://www.caster.fm/terms-of-service/ · Derechos de autor: https://www.caster.fm/copyrights-policy/
 - Plan pago (para comparar): https://www.caster.fm/free-cloud-stream-hosting/cloud-plus-streaming-hosting/
+
+## 4. Verificación con Caster real, antes de publicar
+
+**Requisito:** la cuenta creada (sección 3, pasos 1 a 3) y los datos públicos: servidor, puerto, montaje y token público.
+
+**Cómo se arma la prueba:**
+- Todo se prueba con la **web de PRUEBAS**: la base de datos de pruebas y el servidor local.
+- En el panel de pruebas, Radio → Servidor de audio, se carga:
+  - dirección del audio: `https://www.caster.fm/reproductor/TOKEN/CANAL`;
+  - dirección del estado: `https://SERVIDOR:PUERTO/admin/publicstats.json`;
+  - el montaje.
+- Producción no se toca.
+- Para el iPhone hace falta HTTPS. Opciones:
+  - el túnel temporal que usamos en la prueba de la pantalla de bloqueo;
+  - una vista previa de Cloudflare Pages de esta rama (`*.pages.dev`, no indexada). **Pedirá tu autorización: es una publicación de prueba**.
+
+| # | Qué se verifica | Cómo | Aprobado si… |
+|---|---|---|---|
+| 1 | **iPhone bloqueado** | Escuchar desde la web, bloquear 10 min; anotar qué muestra la pantalla de bloqueo y si pausa/reanuda desde ahí | Suena los 10 min sin cortes |
+| 2 | **Android bloqueado** | Igual que el 1, en Chrome | Ídem |
+| 3 | **Cambiar de aplicación** | Con la radio sonando, abrir WhatsApp, cámara, YouTube; volver | Sigue sonando (YouTube con sonido puede pausarla: es del sistema, se anota) |
+| 4 | **Broadcast Studio** | Emitir desde BS, perfil de pruebas, con VB-CABLE: conectar, cortar y reconectar, cerrar BS | BS muestra «al aire»; reconecta solo; los oyentes del estado coinciden |
+| 5 | **Marcador automático** | Cambiar el marcador y el reloj en BS durante la emisión | La web se actualiza sola (≤ 20 s + atraso configurado) |
+| 6 | **Detección «al aire»** | `caster-estado.mjs` + portada: emitir → «En vivo»; cortar BS → «Fuera del aire» | Coincide con la realidad en < 1 min, sin falsos «en vivo» |
+| 7 | **Publicidad del proveedor** | Mirar el reproductor incrustado 2 h, en computadora y celulares; capturas | Se documenta qué aparece y con qué frecuencia; vos decidís si se acepta |
+| 8 | **Atraso del audio** | En vMix, un sonido corto; cronómetro desde que suena en la PC hasta que se oye en el teléfono. Tres veces | Se mide en segundos y se ajusta «Atraso del marcador» del panel a ese valor |
+| 9 | **Cortes de Internet** | a) Oyente: modo avión 10 s y 60 s. b) Emisión: desconectar la red de la PC emisora 10 s y 60 s | a) Se anota si el reproductor de Caster se recupera solo o hay que tocar ▶. b) BS reconecta; se anota si el servidor gratuito se apagó (idle timeout) y hubo que tocar «Start Server» |
+| 10 | **Junto con vMix y el video** | En la notebook: vMix transmitiendo a YouTube (o a un destino de prueba) + BS radio, 2 h | Sin cuadros perdidos nuevos en vMix, subida estable; la radio usa ~0,1 Mbit/s de subida |
+| 11 | **Apagado por inactividad** | Cortar la emisión y medir cuánto tarda el servidor en apagarse solo | Se conoce el margen ante cortes reales |
+
+**Lo que hacen tus manos y lo que hago yo:**
+- 1, 2, 3, 7 y 8 necesitan los teléfonos y tus oídos.
+- 4, 5, 6, 9b, 10 y 11 los puedo conducir y medir yo en esta PC o en la notebook, con tu autorización para el uso real de vMix.
+- **Nada de esto se publica en lareddeportivatv.com.** Al terminar te entrego la tabla con resultados reales y capturas, y recién ahí decidís si se publica.
