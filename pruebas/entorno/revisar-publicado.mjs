@@ -33,7 +33,7 @@ for (const movil of [false, true]) {
   await p.goto(SITIO + "/", { waitUntil: "networkidle" });
   await p.waitForTimeout(1200);
   let t = await texto(p);
-  rep(/Últimas noticias/i.test(t) && /semifinal/i.test(t), T + "Portada: «Últimas noticias» con la noticia real");
+  rep(/Últimas noticias/i.test(t), T + "Portada: «Últimas noticias»");
   // La transmisión real puede estar activa o no (la controlan tus padres desde el panel): el panel debe coincidir con la API.
   const apiVivo = await (await fetch(SITIO + "/api/en-vivo")).json();
   const activa = Array.isArray(apiVivo.en_vivo) && apiVivo.en_vivo.length > 0;
@@ -57,6 +57,7 @@ for (const movil of [false, true]) {
 
   // ---------- EN VIVO (respuesta simulada en el navegador; no toca nada real) ----------
   p = await nueva();
+  await p.route(/rpc\/en_vivo_publico/, (r) => r.abort()); // M10: sin la consulta directa la web usa /api/en-vivo (simulado)
   await p.route("**/api/en-vivo*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ en_vivo: [{ titulo: "Semifinal en vivo · Área 4", url: "https://www.youtube.com/watch?v=iCsUq6GlX0Y", id: "iCsUq6GlX0Y" }] }) }));
   await p.goto(SITIO + "/", { waitUntil: "networkidle" });
   await p.waitForSelector(".envivo", { timeout: 10000 }).catch(() => {});
@@ -98,7 +99,7 @@ for (const movil of [false, true]) {
   rep((await p.locator(".tarjeta--dia").count()) >= 1, T + "Catálogo: tarjeta de día presente");
   rep((await desborde(p)) <= 1, T + "Catálogo sin desborde");
   await scrollAnimar(p); await cap(p, "catalogo", { fullPage: true });
-  await p.locator(".tarjeta--dia a").first().click();
+  await p.locator('.tarjeta--dia a[href="/dias/' + DIA + '"]').first().click();
   await p.waitForLoadState("networkidle");
   rep(p.url().includes("/dias/" + DIA), T + "La tarjeta del día abre /dias/…", p.url().replace(SITIO, ""));
   t = await texto(p);

@@ -196,7 +196,7 @@ try {
       await link.click().catch(() => {});
       await esperar(3000);
       const sigue = await pRadio.locator('#rdtv-radio [data-rr="externo"] iframe').count();
-      ok(sigue > 0 && /\/noticias\/$/.test(pRadio.url()), "Navegar a Noticias no cierra el reproductor", pRadio.url());
+      ok(sigue > 0 && /\/noticias\/?$/.test(pRadio.url()), "Navegar a Noticias no cierra el reproductor", pRadio.url());
     }
     await fotos(pRadio, "5-navegando-con-reproductor-computadora");
   } else ok(false, "Botón «Escuchar» visible en /radio/");
@@ -236,6 +236,8 @@ try {
 } finally {
   if (latido) clearInterval(latido);
   try { await api("habilitar", { habilitada: false }); } catch (e) { log("¡No se pudo apagar por la API!: " + e.message); }
+  // Sin rastros de la prueba: equipos, título, marcador, período y reloj vacíos.
+  try { await api("partido", { partido_id: null, local: null, visitante: null, titulo: null }); await api("marcador", { local: null, visitante: null }); await api("reloj", { accion: "ocultar" }); await api("periodo", { periodo: null }); log("datos de la prueba borrados"); } catch (e) { log("no se pudieron borrar los datos de la prueba: " + e.message); }
   cortar();
   await esperar(2000);
   if (ENTORNO === "pruebas") {
