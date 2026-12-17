@@ -221,7 +221,7 @@
   }
   function estadoDirecto() {
     return configPublica().then(function (c) {
-      var h = { apikey: c.key, Accept: "application/json" };
+      var h = { apikey: c.key, Accept: "application/json", "Accept-Profile": "public" };
       if (c.key.indexOf("eyJ") === 0) h.Authorization = "Bearer " + c.key;
       return fetch(c.url + "/rest/v1/rpc/en_vivo_publico", { headers: h, cache: "no-store" });
     }).then(function (r) {

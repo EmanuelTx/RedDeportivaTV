@@ -125,7 +125,7 @@ async function configPublica() {
 }
 async function estadoDirecto() {
   const c = await configPublica();
-  const h = { apikey: c.key, Accept: "application/json" };
+  const h = { apikey: c.key, Accept: "application/json", "Accept-Profile": "public" };
   if (c.key.startsWith("eyJ")) h.Authorization = "Bearer " + c.key;
   const control = new AbortController();
   const t = setTimeout(() => control.abort(), 8000);
