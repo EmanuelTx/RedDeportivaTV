@@ -146,6 +146,8 @@ Cuerpo siempre `{"error": "mensaje en español"}`.
 | Código | Cuándo | Qué hace Broadcast Studio |
 |---|---|---|
 | 401 | Sin clave, mal formada, inventada o **revocada** | Dejar de llamar a la API. Estado «Clave de la web inválida o revocada». La radio sigue sonando. |
+| 401 + `entorno_distinto: true` | (M9) Clave de otro entorno: `rdtvr_` contra la base de PRUEBAS o `rdtvp_` contra producción | No mandar nada. Estado «Entorno equivocado». |
+| 409 + `ocupada: true`, `por`, `desde`, `desplazada` | (M9) Otra computadora tiene el control de la emisión | Dejar de mandar cambios (no pelear). Seguir con el audio. Ofrecer «Tomar el control» con confirmación. |
 | 400 | JSON mal formado | Error de programación: registrar y no reintentar. |
 | 405 | Método distinto de GET/POST | Ídem. |
 | 413 | Cuerpo de más de 4 KB | Ídem. |
@@ -153,6 +155,21 @@ Cuerpo siempre `{"error": "mensaje en español"}`.
 | 422 | Acción desconocida o datos fuera de rango (mensaje dice cuál) | No reintentar; registrar el mensaje. |
 | 502 / 503 | La base no respondió o falta configuración | Reintentar con espera 2 → 4 → 8 → 16 → 30 s (máx.). |
 | error de red / tiempo agotado | Sin Internet o la web caída | Igual que 502. Guardar **solo el último** marcador pendiente (no una cola). |
+
+### 3.5 Una sola computadora controla la emisión (M9, aplicada solo en PRUEBAS el 16/12/2026)
+
+* Cada pedido puede llevar `"emisor": { "id": "<uuid de la instalación>", "nombre": "Notebook RDTV", "tomar": true? }`.
+  `id` es un UUID que Broadcast Studio genera una vez por instalación; `nombre` tiene como máximo 60 caracteres.
+* La primera computadora que escribe toma el control. Cada escritura suya lo renueva. Vence a los **90 s** sin noticias.
+* Otra computadora recibe **409** mientras el control esté vigente. Con `"tomar": true` (el operador lo confirmó), lo toma.
+  La anterior queda en la lista de **desplazadas** y no lo recupera sola, ni siquiera vencido: necesita `tomar`.
+* `"accion": "liberar"` o `habilitar false` de quien tiene el control lo liberan y limpian la lista de desplazadas.
+* `estado` (GET o POST) nunca toma el control. Su respuesta incluye `entorno` (`pruebas`/`produccion`) y
+  `emisor { nombre, desde, latido, vigente, propio, desplazada, vence_en }` (nunca el id).
+* **Compatibilidad:** un pedido sin `emisor` (Broadcast Studio anterior a 1.12.1) funciona igual que antes mientras
+  nadie tenga el control vigente; si alguien lo tiene, recibe 409.
+* Claves: `rdtvp_…` las crea la base de PRUEBAS; `rdtvr_…` la de producción. Producción sigue sin M9 hasta aprobarla.
+* Panel de la web → Radio: muestra «Emitiendo desde: X · último aviso hace N s» y un botón «Liberar» (con confirmación).
 
 ---
 

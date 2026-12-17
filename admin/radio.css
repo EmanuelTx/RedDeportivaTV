@@ -48,3 +48,8 @@
   .rd-previa iframe { height: 560px; }
 }
 @media (prefers-reduced-motion: reduce) { .rd-estado--vivo .rd-estado__luz { animation: none; } }
+
+/* M9 · computadora que controla la emisión */
+.rd-emisor { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-top: .75rem; padding: .6rem .8rem; border-radius: 10px; background: rgba(0,0,0,.04); }
+.rd-emisor p { margin: 0; }
+.rd-entorno { margin: .5rem 0 0; font-size: .85rem; font-weight: 600; color: #8a5a00; }

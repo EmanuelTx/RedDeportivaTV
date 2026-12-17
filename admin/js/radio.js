@@ -108,6 +108,18 @@ export async function vista(main) {
     else { titulo = "Prendida, esperando el audio"; clase = "rd-estado--espera"; texto = "Todavía no llega sonido desde vMix (o el programa que emite). Cuando llegue, la web lo muestra sola."; }
     const minutos = recibe && pub.inicio ? Math.max(0, Math.round((Date.now() - new Date(pub.inicio)) / 60000)) : null;
     const latido = r.encoder_latido ? Math.round((Date.now() - new Date(r.encoder_latido)) / 1000) : null;
+    // M9 · qué computadora controla la emisión (si la base todavía no tiene M9, no se muestra nada).
+    let emisor = null;
+    try { const { data, error } = await app.sb.rpc("radio_emisor"); if (!error) emisor = data; } catch (_) { /* sin M9 */ }
+    const filaEmisor = emisor && emisor.vigente ? h("div", { class: "rd-emisor" },
+      h("p", {}, h("strong", {}, "Emitiendo desde: " + (emisor.nombre || "una computadora sin nombre")),
+        h("span", { class: "nota" }, " · último aviso hace " + Math.max(0, Math.round((Date.now() - new Date(emisor.latido)) / 1000)) + " s" + (emisor.clave ? " · clave «" + emisor.clave + "»" : ""))),
+      boton("Liberar", (ev) => conBoton(ev.currentTarget, async () => {
+        if (!(await confirmar("«" + (emisor.nombre || "Esa computadora") + "» deja de controlar la radio y otra puede tomarla sin confirmar. El audio que ya sale no se corta. Usalo solo si esa computadora no va a volver. ¿Liberar?", { aceptar: "Liberar", peligro: true }))) return;
+        const { error: e } = await app.sb.rpc("radio_liberar_control"); if (e) throw e;
+        aviso("Control liberado."); pintarEstado();
+      }), "btn--sec btn--mini")) : null;
+    const marcaEntorno = emisor && emisor.entorno === "pruebas" ? h("p", { class: "rd-entorno" }, "Base de PRUEBAS: las claves empiezan con rdtvp_ y no sirven en la web pública.") : null;
     const interruptor = boton(r.habilitada ? "Apagar la radio" : "Prender la radio", (ev) => conBoton(ev.currentTarget, async () => {
       if (r.habilitada && !(await confirmar("La web deja de mostrar la radio y quien esté escuchando deja de oírla. ¿Apagar?", { aceptar: "Apagar", peligro: true }))) return;
       r = await cambiarRadio({ habilitada: !r.habilitada });
@@ -124,7 +136,8 @@ export async function vista(main) {
         h("div", {}, h("dt", {}, "Oyentes ahora"), h("dd", {}, recibe && pub.oyentes != null ? String(pub.oyentes) : "—")),
         h("div", {}, h("dt", {}, "Tiempo al aire"), h("dd", {}, minutos != null ? (minutos >= 60 ? Math.floor(minutos / 60) + " h " + (minutos % 60) + " min" : minutos + " min") : "—")),
         h("div", {}, h("dt", {}, "Calidad"), h("dd", {}, r.calidad_kbps + " kbps"))),
-      latido != null && latido < 600 ? h("p", { class: "nota" }, "Broadcast Studio avisó hace " + latido + " s" + (r.encoder_estado ? ": " + r.encoder_estado : ".")) : null);
+      latido != null && latido < 600 ? h("p", { class: "nota" }, "Broadcast Studio avisó hace " + latido + " s" + (r.encoder_estado ? ": " + r.encoder_estado : ".")) : null,
+      filaEmisor, marcaEntorno);
   }
 
   /* ---------- 2. Partido ---------- */
