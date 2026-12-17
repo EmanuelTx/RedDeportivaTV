@@ -21,7 +21,7 @@ Detecta la vuelta de dos maneras:
 Cómo se muestra:
 
 - **Panel abierto:** franja roja arriba del reproductor de Caster, con ✕ para cerrarla.
-- **Panel minimizado:** la barra inferior dice «Volvió la transmisión · tocá PLAY» con un punto rojo que late.
+- **Panel minimizado:** la barra inferior dice «Volvió · tocá PLAY» con un punto rojo que late (corto para que entre entero en un celular; la frase completa queda en el panel). Comprobado también con el **reproductor oficial de Caster** (16/12/2026, `pruebas/entorno/radio/probar-caster-oficial.mjs`: corte y vuelta reales, aviso a los 21–22 s del corte, sin recargar el reproductor).
 - **Se retira solo** al tocar el reproductor (para dar PLAY), con la ✕ o a los 3 minutos.
 - **No toca el reproductor:** no lo recarga, no lo reemplaza, no le cambia nada. Quien sigue escuchando no nota más que la franja.
 - Solo aparece si la persona abrió el reproductor. A quien solo mira la página no le aparece.

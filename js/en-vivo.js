@@ -9,8 +9,9 @@
    Los cuatro casos: video y radio → «Ver» y «Escuchar»; solo video → «Ver»;
    solo radio → «Escuchar»; nada → «No estamos al aire». Son independientes:
    si el servidor de radio falla, el video se sigue mostrando igual.
-   El estado se vuelve a consultar cada minuto (solo con la página a la vista;
-   si el reproductor de radio ya consultó hace poco, se usa su respuesta). El «en vivo» de la radio lo
+   El estado se vuelve a consultar cada 30 s y al volver a la pestaña (solo con la página a la vista;
+   si el reproductor de radio ya consultó hace poco, se usa su respuesta, y la respuesta propia se le
+   pasa al reproductor: todos los indicadores muestran lo mismo). El «en vivo» de la radio lo
    confirma el servidor de audio (no un botón): nunca se muestra un
    reproductor roto ni un indicador falso. NO reproduce nada solo.
    ========================================================= */
@@ -199,10 +200,53 @@
     }
   }
 
-  function consultar() {
-    fetch("/api/en-vivo", { cache: "no-store" })
+  /* Estado DIRECTO desde Supabase (public.en_vivo_publico), igual que el reproductor (js/radio.js):
+     no gasta el cupo diario de Functions de Cloudflare del resto del sitio. Si falla, /api/en-vivo
+     (misma respuesta) y se reintenta la directa a los 2 minutos. */
+  var CFG_PUBLICA = "rdtv-sb-publica";
+  var directoFallaHasta = 0;
+  function configPublica() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CFG_PUBLICA) || "null");
+      if (c && c.url && c.key && Date.now() - c.t < 12 * 3600 * 1000) return Promise.resolve(c);
+    } catch (_) { /* sin copia */ }
+    return fetch("/api/config", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) aplicar(d); })
+      .then(function (j) {
+        if (!j || !j.configurado || !/^https:\/\//.test(j.supabaseUrl || "") || !j.supabaseKey) throw new Error("sin configuración pública");
+        var c = { url: j.supabaseUrl.replace(/\/$/, ""), key: j.supabaseKey, t: Date.now() };
+        try { localStorage.setItem(CFG_PUBLICA, JSON.stringify(c)); } catch (_) { /* modo privado */ }
+        return c;
+      });
+  }
+  function estadoDirecto() {
+    return configPublica().then(function (c) {
+      var h = { apikey: c.key, Accept: "application/json" };
+      if (c.key.indexOf("eyJ") === 0) h.Authorization = "Bearer " + c.key;
+      return fetch(c.url + "/rest/v1/rpc/en_vivo_publico", { headers: h, cache: "no-store" });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("directo " + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!d || typeof d !== "object" || !("radio" in d)) throw new Error("respuesta inválida");
+      return d;
+    });
+  }
+  function estadoServidor() {
+    return fetch("/api/en-vivo", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; });
+  }
+  function pedir() {
+    if (Date.now() < directoFallaHasta) return estadoServidor();
+    return estadoDirecto().catch(function () { directoFallaHasta = Date.now() + 120000; return estadoServidor(); });
+  }
+
+  function consultar() {
+    pedir()
+      .then(function (d) {
+        if (!d) return;
+        aplicar(d);
+        try { document.dispatchEvent(new CustomEvent("rdtv:estado-portada", { detail: d })); } catch (_) { /* nada */ }
+      })
       .catch(function () { /* sin cambios: nunca un estado inventado */ });
   }
 
@@ -212,7 +256,11 @@
   // Actualización automática mientras la portada está a la vista
   var cada = setInterval(function () {
     if (!document.getElementById("header")) { clearInterval(cada); return; }   // se navegó a otra página
-    if (!document.hidden && cabecera.isConnected && Date.now() - ultimo > 50000) consultar();
+    if (!document.hidden && cabecera.isConnected && Date.now() - ultimo > 25000) consultar();
     else if (!cabecera.isConnected) clearInterval(cada);
-  }, 60000);
+  }, 30000);
+  // Al volver a la pestaña (o desbloquear el teléfono) se mira enseguida si empezó o terminó una emisión
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && cabecera.isConnected && Date.now() - ultimo > 10000) consultar();
+  });
 })();

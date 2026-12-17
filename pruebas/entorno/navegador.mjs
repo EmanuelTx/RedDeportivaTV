@@ -28,7 +28,10 @@ export async function protegerContexto(contexto, avisos = []) {
 }
 
 /** Abre Edge. `conSesion: true` reutiliza la sesión guardada (si existe). */
-export async function abrir({ conSesion = false, movil = false, visible = false } = {}) {
+// directo: false (por defecto) → la consulta directa a Supabase (public.en_vivo_publico, M10) se bloquea y la web usa
+// /api/en-vivo, que las pruebas simulan con contexto.route("**/api/en-vivo"). Con directo: true se deja pasar
+// (radio/probar-estado-directo.mjs prueba ese camino contra la base de PRUEBAS).
+export async function abrir({ conSesion = false, movil = false, visible = false, directo = false } = {}) {
   fs.mkdirSync(CARPETA_PRIVADA, { recursive: true });
   const navegador = MOTOR === "webkit"
     ? await webkit.launch({ headless: !visible })
@@ -41,6 +44,7 @@ export async function abrir({ conSesion = false, movil = false, visible = false 
   const contexto = await navegador.newContext({ ...opciones, locale: "es-PY", timezoneId: "America/Asuncion" });
   const avisos = [];
   await protegerContexto(contexto, avisos);
+  if (!directo) await contexto.route(/\/rest\/v1\/rpc\/en_vivo_publico/, (r) => r.abort());
   return { navegador, contexto, avisos, cerrar: () => navegador.close() };
 }
 

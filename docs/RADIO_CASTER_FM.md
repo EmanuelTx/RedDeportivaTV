@@ -13,9 +13,9 @@ Investigación de solo lectura sobre la documentación pública de Caster.fm. **
 | **Marcador y diseño de la página** | **Sí.** El marcador, el logo, el partido y el diseño de `/radio` siguen siendo nuestros. Integración ya preparada: ver sección 2. |
 
 **Qué se pierde frente al servidor propio:**
-- La pantalla de bloqueo con nuestro logo y el partido, que aprobaste en el iPhone. El iPhone va a mostrar lo que muestre el reproductor de Caster *(probar)*.
+- La pantalla de bloqueo con nuestro logo y el partido, que aprobaste en el iPhone. **Comprobado (16/12/2026, iPhone del responsable):** con Caster la pantalla bloqueada no muestra controles multimedia, logo ni datos del partido.
 - El control del volumen y el diseño del botón: los dibuja Caster.
-- Que siga sonando con el teléfono bloqueado depende de su reproductor *(probar)*.
+- **Comprobado (16/12/2026, iPhone del responsable):** el audio de Caster **sigue sonando** con el teléfono bloqueado. Android bloqueado: falta probar.
 - No hay forma de saber desde nuestra página si el oyente le dio play: el recuadro es de otro dominio. Las estadísticas de oyentes salen de su estado público.
 
 **Límites del plan gratuito (según Caster):**
@@ -184,7 +184,7 @@ Después, iniciar la radio desde el botón de la sección Radio, con VB-CABLE o 
 
 ## 5. Pantalla bloqueada y metadatos con Caster gratuito (16/12/2026, pruebas reales)
 
-**iPhone real (Safari):** el audio sigue con la pantalla bloqueada, pero no aparece el reproductor multimedia.
+**iPhone real (Safari), comprobado por el responsable:** el audio **sigue sonando** con la pantalla bloqueada. Lo que no aparece son los **controles multimedia, el logo y los datos del partido** en la pantalla bloqueada. Para pausar hay que volver a la página. La web lo dice así y no promete más (ver `functions/radio/index.js`).
 
 | Lo que se quería | Con Caster gratuito | Por qué |
 |---|---|---|

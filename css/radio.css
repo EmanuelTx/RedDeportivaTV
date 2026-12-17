@@ -339,3 +339,30 @@ html[data-radio-aviso="vuelta"] .rr-mini__estado .rr-punto { background: var(--r
 html[data-radio-proveedor] .rr-hoja .rr-play--grande,
 html[data-radio-proveedor] .rr-hoja .rr-onda--grande,
 html[data-radio-proveedor] .rr-mini .rr-onda { display: none; }
+
+/* ---------- Indicador «RADIO EN VIVO» en todo el sitio (solo con la emisión confirmada) ---------- */
+.rr-cinta {
+  display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .45rem max(1rem, env(safe-area-inset-left));
+  background: #0c0c0d; border-bottom: 1px solid #2a2a2d; color: #fff; text-decoration: none;
+  position: relative; z-index: 5;
+}
+.rr-cinta::before { content: ""; position: absolute; inset: auto 0 -1px 0; height: 2px; background: var(--red); }
+.rr-cinta .rr-placa { flex: none; font-size: .74rem; }
+.rr-cinta__texto {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 700; font-size: .92rem;
+}
+.rr-cinta__accion {
+  flex: none; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+  font-size: .78rem; color: #fff; background: var(--red); border-radius: 999px; padding: .4em .9em;
+}
+.rr-cinta:hover .rr-cinta__accion, .rr-cinta:focus-visible .rr-cinta__accion { background: #ff1a24; }
+.rr-cinta:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (max-width: 380px) { .rr-cinta__accion { display: none; } }
+
+/* Menú: «EN VIVO» junto a «Radio en vivo» */
+a.es-en-vivo > span::after {
+  content: "EN VIVO"; display: inline-block; margin-left: .5em; padding: .15em .5em; border-radius: 3px;
+  background: var(--red); color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .06em; vertical-align: .1em;
+}
+@media (prefers-reduced-motion: no-preference) { .rr-cinta .rr-placa::before { animation: rrLatido 1.6s ease-in-out infinite; } }

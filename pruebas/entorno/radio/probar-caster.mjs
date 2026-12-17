@@ -136,7 +136,9 @@ async function caso(movil) {
   ok(await p.locator('#rr-hoja [data-rr="aviso-vuelta"]').evaluate((el) => el.getAttribute("role")) === "status", `${et}: el aviso se anuncia a lectores de pantalla sin robar el foco`);
   await p.locator("#rr-hoja [data-rr-accion='contraer']").click();
   const mini = p.locator(".rr-mini__estado");
-  ok(await mini.isVisible() && /Volvió la transmisión/.test(await mini.innerText()), `${et}: con el panel minimizado, la barra también avisa`);
+  ok(await mini.isVisible() && /Volvió · tocá PLAY/.test(await mini.innerText()), `${et}: con el panel minimizado, la barra también avisa`);
+  const recortado = await mini.evaluate((el) => { const t = el.lastElementChild; return t.scrollWidth > t.clientWidth + 1; });
+  ok(!recortado, `${et}: el aviso de la barra entra entero, sin cortarse con «…»`);
   await p.locator(".rr-mini [data-rr-accion='alternar']").click();
   ok(await aviso.isVisible() && await marco() === m1, `${et}: al desplegar el panel el aviso está junto al mismo reproductor`);
   await aviso.locator("[data-rr-accion='cerrar-aviso']").click();

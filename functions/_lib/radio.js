@@ -48,8 +48,27 @@ async function consultarIcecast(url, montaje) {
   }
 }
 
+/* M10 · Estado completo calculado en la base (public.en_vivo_publico): video vigente + radio, con
+   «al aire» confirmado por el sondeo de la base (cada 10 s) o por Broadcast Studio. Es la misma
+   respuesta que lee el navegador directamente. null si la base todavía no tiene M10 o falla. */
+export async function estadoBase(ctx) {
+  try {
+    const cfg = configSupabase(ctx.env);
+    if (!cfg) return null;
+    const d = await rpc(cfg, "en_vivo_publico", {});
+    return d && typeof d === "object" && d.radio ? d : null;
+  } catch (_) { return null; }
+}
+
 /* Estado completo para la web. Nunca lanza: ante cualquier problema, «sin emisión». */
 export async function estadoRadio(ctx) {
+  const base = await estadoBase(ctx);
+  if (base) return base.radio;
+  return estadoRadioAnterior(ctx);
+}
+
+/* Cálculo anterior (antes de M10): consulta Icecast desde Cloudflare. Queda como respaldo. */
+async function estadoRadioAnterior(ctx) {
   const apagada = (motivo) => ({ habilitada: false, al_aire: false, motivo });
   let cfg;
   try { cfg = configSupabase(ctx.env); } catch (_) { cfg = null; }

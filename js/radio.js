@@ -37,10 +37,11 @@ const SONDEO_LENTO = 60000;
 const GRACIA_CORTE = 60000;              // radio prendida pero sin audio: se insiste hasta 60 s (corte del codificador o del servidor)
 const ESPERA_CORTE = 4;                   // … probando cada 4 s como máximo, para volver apenas regrese
 const ESPERA_BUFFER = 12000;              // «cargando» por más de esto → reconectar
+const SONDEO_PAGINA = 30000;              // página /radio/ a la vista sin escuchar: nota cuando empieza o termina la emisión
 const SONDEO_EXTERNO = 15000;             // reproductor del proveedor abierto y a la vista: se nota antes un corte y su vuelta
 const AVISO_VUELTA_MS = 180000;           // el aviso «se restableció» se retira solo a los 3 min (o al tocar el reproductor)
 const TEXTO_VUELTA = "La transmisión se restableció. Si dejaste de escuchar, pulsá PLAY para continuar.";
-const CSS = "/css/radio.css?v=2026-12-18";
+const CSS = "/css/radio.css?v=2026-12-20";
 // Reproductor externo (Caster.fm, plan gratuito). Los 3 enlaces son OBLIGATORIOS según Caster: sin ellos no carga.
 const CASTER_JS = "https://cdn.cloud.caster.fm/widgets/embed.js";
 const CASTER_RE = /^https:\/\/(?:www\.)?caster\.fm\/reproductor\/([A-Za-z0-9._~-]{4,120})(?:\/([A-Za-z0-9._~-]{1,60}))?\/?$/;
@@ -53,6 +54,7 @@ const st = {
   intento: 0,
   temporizador: null,
   sondeo: null,
+  sondeoPagina: null,
   vigilante: null,
   reloj: null,
   sinEmisionDesde: 0,   // desde cuándo la radio está prendida pero sin audio (durante una reconexión)
@@ -102,10 +104,50 @@ function cargarCss() {
   return cssPromesa;
 }
 
-async function pedirEstado() {
+/* Estado DIRECTO desde Supabase (public.en_vivo_publico): no gasta el cupo diario de Functions de
+   Cloudflare (100.000 por día para todo el sitio), así muchos oyentes no pueden dejar sin servicio
+   al resto de la web. La URL del proyecto y la clave publicable son públicas por diseño (/api/config,
+   se guardan 12 h). Si la consulta directa falla, se usa /api/en-vivo (misma respuesta) y se
+   reintenta la directa a los 2 minutos. */
+const CFG_PUBLICA = "rdtv-sb-publica";
+let directoFallaHasta = 0;
+async function configPublica() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CFG_PUBLICA) || "null");
+    if (c && c.url && c.key && Date.now() - c.t < 12 * 3600 * 1000) return c;
+  } catch (_) { /* sin copia */ }
+  const r = await fetch("/api/config", { headers: { Accept: "application/json" } });
+  const j = r.ok ? await r.json() : null;
+  if (!j || !j.configurado || !/^https:\/\//.test(j.supabaseUrl || "") || !j.supabaseKey) throw new Error("sin configuración pública");
+  const c = { url: j.supabaseUrl.replace(/\/$/, ""), key: j.supabaseKey, t: Date.now() };
+  try { localStorage.setItem(CFG_PUBLICA, JSON.stringify(c)); } catch (_) { /* modo privado */ }
+  return c;
+}
+async function estadoDirecto() {
+  const c = await configPublica();
+  const h = { apikey: c.key, Accept: "application/json" };
+  if (c.key.startsWith("eyJ")) h.Authorization = "Bearer " + c.key;
+  const control = new AbortController();
+  const t = setTimeout(() => control.abort(), 8000);
+  try {
+    const r = await fetch(c.url + "/rest/v1/rpc/en_vivo_publico", { headers: h, cache: "no-store", signal: control.signal });
+    if (!r.ok) throw new Error("directo " + r.status);
+    const d = await r.json();
+    if (!d || typeof d !== "object" || !("radio" in d)) throw new Error("respuesta inválida");
+    return d;
+  } finally { clearTimeout(t); }
+}
+async function estadoServidor() {
   const r = await fetch(API, { headers: { Accept: "application/json" }, cache: "no-store" });
   if (!r.ok) throw new Error("estado " + r.status);
-  const d = await r.json();
+  return r.json();
+}
+async function pedirEstado() {
+  let d = null;
+  if (Date.now() >= directoFallaHasta) {
+    try { d = await estadoDirecto(); } catch (_) { directoFallaHasta = Date.now() + 120000; }
+  }
+  if (!d) d = await estadoServidor();
   if (d && d.ahora) st.desfase = Date.parse(d.ahora) - Date.now();
   // La portada (js/en-vivo.js) aprovecha esta misma respuesta en vez de consultar aparte
   try { document.dispatchEvent(new CustomEvent("rdtv:estado", { detail: d })); } catch (_) { /* nada */ }
@@ -270,7 +312,40 @@ function pintarEscudo(el, nombre, ruta) {
     : `<span class="rr-monograma">${esc(iniciales(nombre))}</span>`;
 }
 
+/* Página /radio/: el texto de arriba, la ayuda y el título de la pestaña siguen a la emisión, sin recargar. */
+function pintarPagina() {
+  const pagina = document.querySelector("[data-radio-pagina]");
+  if (!pagina) return;
+  const d = st.datos || {};
+  const intro = document.querySelector("[data-radio-intro]");
+  const texto = d.al_aire ? pagina.dataset.textoAire : pagina.dataset.textoFuera;
+  if (intro && texto && intro.textContent !== texto) intro.textContent = texto;
+  let ayuda = null;
+  try { ayuda = JSON.parse(pagina.dataset.ayuda || "null"); } catch (_) { ayuda = null; }
+  const tipo = externo() || externoMontado() ? "externo" : d.audio_url ? "propio" : "neutro";
+  if (ayuda && ayuda[tipo]) {
+    $$("[data-ayuda-item]").forEach((li) => { const t = ayuda[tipo][li.dataset.ayudaItem]; if (t && li.textContent !== t) li.textContent = t; });
+  }
+  const i = document.title.lastIndexOf(" | ");
+  const sufijo = i >= 0 ? document.title.slice(i) : "";
+  const partido = d.local && d.visitante ? d.local + " vs " + d.visitante : d.titulo || "";
+  const titulo = (d.al_aire && partido ? "Escuchá en vivo: " + partido : "RedDeportiva Radio") + sufijo;
+  if (document.title !== titulo) document.title = titulo;
+}
+function vigilarPagina() {
+  clearTimeout(st.sondeoPagina);
+  const vuelta = async () => {
+    if (!document.querySelector("[data-radio-pagina]")) { st.sondeoPagina = null; return; }   // se navegó a otra página
+    st.sondeoPagina = setTimeout(vuelta, document.hidden ? SONDEO_LENTO : SONDEO_PAGINA);
+    if (st.abierta || document.hidden) return;   // con el reproductor abierto ya consulta iniciarSondeo()
+    try { recibirEstado(await pedirEstado()); } catch (_) { /* se reintenta en la próxima vuelta */ }
+  };
+  st.sondeoPagina = setTimeout(vuelta, SONDEO_PAGINA);
+}
+
 function pintar() {
+  pintarPagina();
+  try { marcarEnVivo(st.datos); } catch (_) { /* nunca afecta al reproductor */ }
   const d = st.datos || {};
   const fase = claseFase();
   const sonando = st.fase === "sonando";
@@ -299,7 +374,9 @@ function pintar() {
   poner("mini-estado", (el) => {
     el.dataset.fase = fase;
     const t = tiempoPartido(d);
-    el.lastElementChild.textContent = st.vuelta.aviso ? "Volvió la transmisión · tocá PLAY" : st.fase === "sonando" && t ? "En vivo · " + t : txt;
+    // Corto a propósito: en un celular de 390 px la línea entra entera (la frase completa está en el panel).
+    el.lastElementChild.textContent = st.vuelta.aviso ? "Volvió · tocá PLAY" : st.fase === "sonando" && t ? "En vivo · " + t : txt;
+    el.title = st.vuelta.aviso ? TEXTO_VUELTA : "";
   });
   poner("mini-titulo", (el) => { el.textContent = tituloCorto(d); });
   poner("mini-marca", (el) => {
@@ -459,6 +536,33 @@ function ocultarAvisoVuelta() {
   pintar();
 }
 /* Estado nuevo de la radio: se guarda y se revisa si hubo un corte con el reproductor externo abierto. */
+/* Indicador «RADIO EN VIVO» en todo el sitio, SOLO cuando la base confirma la emisión:
+   · marca «EN VIVO» en los enlaces del menú a /radio/;
+   · cinta roja bajo el encabezado que lleva a /radio/ (no en la portada, que ya tiene su tarjeta,
+     ni en /radio/, ni con el reproductor abierto). Fuera del aire no se muestra nada. */
+let firmaCinta = "";
+function marcarEnVivo(d) {
+  const aire = Boolean(d && d.habilitada && d.al_aire);
+  document.querySelectorAll('a[href="/radio/"]').forEach((a) => a.classList.toggle("es-en-vivo", aire));
+  if (aire) cargarCss();
+  let c = document.querySelector("[data-rr-cinta]");
+  const lugar = !document.querySelector("[data-radio-pagina]") && !document.getElementById("aire") && !st.abierta;
+  if (!aire || !lugar) { if (c) c.remove(); firmaCinta = ""; return; }
+  const partido = d.local && d.visitante ? d.local + " vs " + d.visitante : d.titulo || "Transmisión en vivo";
+  const firma = partido + "|" + (d.campeonato || "");
+  if (c && firma === firmaCinta) return;
+  if (!c) {
+    c = document.createElement("a");
+    c.className = "rr-cinta"; c.href = "/radio/"; c.dataset.rrCinta = "";
+    const h = document.getElementById("header");
+    if (h && h.parentNode) h.after(c); else document.body.prepend(c);
+  }
+  c.innerHTML = '<span class="rr-placa">Radio en vivo</span><span class="rr-cinta__texto"></span><span class="rr-cinta__accion">Escuchar</span>';
+  c.querySelector(".rr-cinta__texto").textContent = partido;
+  c.setAttribute("aria-label", "Radio en vivo: " + partido + ". Escuchar");
+  firmaCinta = firma;
+}
+
 function recibirEstado(d) {
   st.datos = d;
   revisarVuelta(d);
@@ -788,6 +892,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.expan
 window.addEventListener("online", () => { if (st.fase === "sin-red") { st.intento = 0; reconectar("red"); } });
 window.addEventListener("offline", () => { if (["sonando", "conectando", "reconectando"].includes(st.fase)) { st.generacion++; cortarDescarga(); cambiarFase("sin-red"); } });
 document.addEventListener("visibilitychange", () => {
+  // Página /radio/ sin escuchar: al volver a la pestaña se mira enseguida si empezó o terminó la emisión
+  if (!document.hidden && !st.abierta && document.querySelector("[data-radio-pagina]")) pedirEstado().then(recibirEstado).catch(() => {});
   if (document.hidden || !st.abierta) return;
   if (st.sondeo) { clearTimeout(st.sondeo); st.sondeo = null; iniciarSondeo(); pedirEstado().then(recibirEstado).catch(() => {}); }
   // Al desbloquear el teléfono: si «suena» pero el audio quedó trabado, se reconecta al directo
@@ -944,6 +1050,7 @@ function iniciarPagina() {
     pintar();
     pedirEstado().then((d) => { st.datos = d; pintar(); }).catch(() => {});
     relojVisible();
+    vigilarPagina();
   }
 }
 
@@ -953,6 +1060,12 @@ function arrancar() {
   // se muestra el reproductor en pausa; el navegador no permite que suene solo.
   let previa = null;
   try { previa = JSON.parse(sessionStorage.getItem(SESION) || "null"); } catch (_) { previa = null; }
+  // Resto de las páginas (no portada ni /radio/): una sola consulta para el indicador «RADIO EN VIVO»
+  // (directa a Supabase; no gasta Functions de Cloudflare). La portada consulta por su cuenta (js/en-vivo.js).
+  const conIndicador = !document.querySelector("[data-radio-pagina]") && !document.getElementById("aire");
+  if (conIndicador && !(previa && Date.now() - previa.t < 6 * 3600 * 1000)) {
+    pedirEstado().then((d) => { if (!st.datos) st.datos = d; marcarEnVivo(d); }).catch(() => {});
+  }
   if (previa && Date.now() - previa.t < 6 * 3600 * 1000) {
     pedirEstado().then((d) => {
       st.datos = d;
@@ -963,6 +1076,13 @@ function arrancar() {
     }).catch(() => {});
   }
 }
+
+document.addEventListener("rdtv:estado-portada", (e) => {
+  const r = e.detail && e.detail.radio;
+  if (r) { try { marcarEnVivo(r); } catch (_) { /* nada */ } }
+  if (!r || !st.datos) return;
+  if (r.al_aire !== st.datos.al_aire || r.audio_url !== st.datos.audio_url) recibirEstado(r);
+});
 
 window.RDTVRadio = { estado: () => ({ fase: st.fase, abierta: st.abierta, datos: st.datos }), cerrar, pausar, alternar };
 arrancar();

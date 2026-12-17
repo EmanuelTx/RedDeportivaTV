@@ -254,6 +254,7 @@ async function casoIPhone() {
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, ...(MOTOR !== "webkit" ? { isMobile: true } : {})
   });
   await protegerContexto(c);
+  await c.route(/\/rest\/v1\/rpc\/en_vivo_publico/, (r) => r.abort());
   await c.route("**/api/en-vivo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ en_vivo: [], radio: AL_AIRE, ahora: new Date().toISOString() }) }));
   const p = await c.newPage();
   const errores = []; p.on("pageerror", (e) => errores.push(e.message));
