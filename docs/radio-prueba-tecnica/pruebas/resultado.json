@@ -1,0 +1,132 @@
+{
+  "web": "https://radio-en-vivo.reddeportivatv.pages.dev",
+  "entorno": "pruebas",
+  "fecha": "2026-12-17T21:42:15.361Z",
+  "pruebas": [
+    {
+      "ok": true,
+      "prueba": "HTTPS / responde 200",
+      "detalle": "200"
+    },
+    {
+      "ok": true,
+      "prueba": "HTTPS /radio/ responde 200",
+      "detalle": "200"
+    },
+    {
+      "ok": true,
+      "prueba": "HTTPS /noticias/ responde 200",
+      "detalle": "200"
+    },
+    {
+      "ok": true,
+      "prueba": "HTTPS /coberturas/ responde 200",
+      "detalle": "200"
+    },
+    {
+      "ok": true,
+      "prueba": "Antes de empezar la radio está fuera del aire",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "/radio/ dice claramente que no estamos al aire",
+      "detalle": "apagada"
+    },
+    {
+      "ok": true,
+      "prueba": "API de control: partido, marcador y reloj aceptados",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Caster recibe el audio de la prueba",
+      "detalle": "2.1 s"
+    },
+    {
+      "ok": true,
+      "prueba": "La base confirma «al aire»",
+      "detalle": "1 s desde «Emitir»"
+    },
+    {
+      "ok": true,
+      "prueba": "/radio/ abierta pasa sola a EN VIVO (sin recargar)",
+      "detalle": "17 s desde «Emitir»"
+    },
+    {
+      "ok": false,
+      "prueba": "La base consulta a Caster por su cuenta (sondeo)",
+      "detalle": "servidor: error · oyentes: 0"
+    },
+    {
+      "ok": true,
+      "prueba": "Datos públicos: título, equipos y marcador",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "La web usa el reproductor OFICIAL de Caster (sin enlace directo del audio)",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Portada: «Escuchar en vivo» en celular",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Otras secciones: cinta «RADIO EN VIVO»",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Un gol se ve en /radio/ sin recargar",
+      "detalle": "16 s (incluye el atraso del marcador)"
+    },
+    {
+      "ok": true,
+      "prueba": "El período cambia solo (2T)",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "«Escuchar» abre el reproductor oficial de Caster",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "El corte se detecta (fuera del aire, sin estado falso)",
+      "detalle": "26 s"
+    },
+    {
+      "ok": false,
+      "prueba": "Al volver aparece el aviso de reconexión",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Al terminar la base pasa a fuera del aire",
+      "detalle": "0 s"
+    },
+    {
+      "ok": true,
+      "prueba": "/radio/ vuelve a «no estamos al aire»",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Ya no hay cinta «RADIO EN VIVO»",
+      "detalle": ""
+    },
+    {
+      "ok": true,
+      "prueba": "Sin errores de JavaScript en la web",
+      "detalle": ""
+    }
+  ],
+  "medidas": {
+    "inicioS": 17,
+    "golS": 16,
+    "finS": 5
+  }
+}

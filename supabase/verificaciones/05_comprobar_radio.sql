@@ -281,8 +281,8 @@ select pg_temp.probar('Admin: ve las estadísticas', '1',
   pg_temp.leer('authenticated', pg_temp.admin(), $q$select count(*)::text from public.radio_estadisticas(730) where inicio > '2099-01-01'$q$));
 select pg_temp.probar('Usuario sin permisos: no ve las estadísticas', 'error (42501',
   pg_temp.leer('authenticated', pg_temp.usuario(), $q$select count(*)::text from public.radio_estadisticas(90)$q$));
-select pg_temp.probar('El sondeo por minuto está programado', '1',
-  (select count(*)::text from cron.job where jobname = 'rdtv-radio-sondeo' and schedule = '* * * * *'));
+select pg_temp.probar('El sondeo está programado (cada minuto; cada 10 s desde M10)', '1',
+  (select count(*)::text from cron.job where jobname = 'rdtv-radio-sondeo' and schedule in ('* * * * *', '10 seconds')));
 
 -- ============================ E. VALIDACIÓN ============================
 select pg_temp.probar('Audio por http público: rechazado', 'bloqueado',

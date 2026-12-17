@@ -23,6 +23,19 @@
 -- Requiere M8 (20261212000100_radio.sql). No requiere M9. No toca datos existentes.
 -- =====================================================================
 
+begin;
+
+do $g$
+begin
+  if to_regclass('private.migraciones') is null
+     or not exists (select 1 from private.migraciones where nombre = '20261212000100_radio') then
+    raise exception 'Falta aplicar antes la migración 20261212000100_radio';
+  end if;
+  if exists (select 1 from private.migraciones where nombre = '20261217000100_radio_estado_directo') then
+    raise exception 'La migración 20261217000100_radio_estado_directo ya estaba aplicada';
+  end if;
+end $g$;
+
 -- ---------------------------------------------------------------------
 -- 1. ¿Está al aire? (una sola regla para la web, /api/en-vivo y /radio/)
 -- ---------------------------------------------------------------------
@@ -153,3 +166,7 @@ end $$;
 select cron.schedule('rdtv-radio-sondeo', '10 seconds', 'select private.radio_sondear()');
 select cron.schedule('rdtv-limpiar-cron', '17 4 * * *',
   $c$delete from cron.job_run_details where end_time < now() - interval '2 days'$c$);
+
+insert into private.migraciones (nombre) values ('20261217000100_radio_estado_directo');
+
+commit;

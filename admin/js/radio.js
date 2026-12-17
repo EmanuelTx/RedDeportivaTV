@@ -99,7 +99,7 @@ export async function vista(main) {
   async function pintarEstado() {
     let pub = null;
     try { pub = (await (await fetch("/api/en-vivo", { cache: "no-store" })).json()).radio; } catch (_) { /* sin datos */ }
-    const recibe = pub && pub.servidor === "ok" && pub.al_aire;
+    const recibe = Boolean(pub && pub.al_aire); // M10: lo confirma el sondeo de la base o, si no responde, Broadcast Studio
     let titulo, texto, clase;
     if (!r.habilitada) { titulo = "Radio apagada"; clase = "rd-estado--off"; texto = "La web no muestra la radio. Prendela cuando empiece la transmisión."; }
     else if (!r.audio_url) { titulo = "Falta configurar el servidor"; clase = "rd-estado--alerta"; texto = "Cargá la dirección del audio en «Servidor de audio»."; }
